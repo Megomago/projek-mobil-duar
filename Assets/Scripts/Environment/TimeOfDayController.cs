@@ -63,8 +63,17 @@ public class TimeOfDayController : MonoBehaviour
     [Tooltip("Auto cari lampu buatan kalau daftar Extra Lights kosong. Hanya lampu root, bukan lampu kendaraan.")]
     public bool autoFindExtraLights = true;
 
-    [Tooltip("Pengali intensitas lampu buatan saat malam penuh. 0 = mati total, 1 = tetap terang.")]
-    [Range(0f, 1f)] public float nightExtraLightMultiplier = 0f;
+    [Tooltip("Pengali intensitas lampu buatan saat malam penuh. 0 = mati total, 1 = tetap seperti base.")]
+    [Range(0f, 1f)] public float nightExtraLightMultiplier = 1f;
+
+    [Tooltip("Pengali intensitas lampu buatan saat siang. 0 = mati, 1 = sama seperti base. Pakai nilai kecil biar lampu tetap redup di siang hari.")]
+    [Range(0f, 1f)] public float dayExtraLightMultiplier = 0.3f;
+
+    [Tooltip("Ketinggian matahari saat lampu mulai naik dari setting siang ke malam. Makin besar makin awal lampu menyala sore.")]
+    public float extraLightRampStartSunElevation = 0.5f;
+
+    [Tooltip("Ketinggian matahari saat lampu mencapai terang penuh versi malam.")]
+    public float extraLightFullSunElevation = -0.05f;
 
     [Header("=== BAKED LIGHTING ===")]
     [Tooltip("Matikan baked lightmap terrain saat malam supaya terrain ikut benar-benar gelap.")]
@@ -129,16 +138,26 @@ public class TimeOfDayController : MonoBehaviour
 
     void MigrateNightSettings()
     {
-        if (_nightSettingsVersion >= 1)
-            return;
+        if (_nightSettingsVersion < 1)
+        {
+            _nightSettingsVersion = 1;
 
-        _nightSettingsVersion = 1;
+            if (nightDarkness <= 0f)
+                nightDarkness = 1f;
 
-        if (nightDarkness <= 0f)
-            nightDarkness = 1f;
+            if (!autoFindExtraLights)
+                autoFindExtraLights = true;
+        }
 
-        if (!autoFindExtraLights)
-            autoFindExtraLights = true;
+        if (_nightSettingsVersion < 2)
+        {
+            _nightSettingsVersion = 2;
+
+            // Field ini dulu tidak dipakai dan tersimpan 0 di scene lama.
+            // Sekarang artinya pengali malam, jadi 0 lama dianggap 1 (terang penuh).
+            if (nightExtraLightMultiplier <= 0f)
+                nightExtraLightMultiplier = 1f;
+        }
     }
 
     void Update()
@@ -278,7 +297,18 @@ public class TimeOfDayController : MonoBehaviour
         if (!Application.isPlaying || _resolvedExtraLights == null)
             return;
 
-        float multiplier = Mathf.Lerp(0f, 1f, NightAmount);
+        // 0 saat matahari masih tinggi, 1 saat matahari sudah rendah / malam.
+        float evening = Mathf.InverseLerp(
+            extraLightRampStartSunElevation,
+            extraLightFullSunElevation,
+            SunElevation);
+
+        evening = Mathf.SmoothStep(0f, 1f, evening);
+
+        float multiplier = Mathf.Lerp(
+            dayExtraLightMultiplier,
+            nightExtraLightMultiplier,
+            evening);
 
         for (int i = 0; i < _resolvedExtraLights.Length; i++)
         {
