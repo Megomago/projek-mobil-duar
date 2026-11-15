@@ -13,6 +13,9 @@ GameObject:
   - component: {fileID: 3778391803564273560}
   - component: {fileID: 5583806787437133586}
   - component: {fileID: 1434346045971755306}
+  - component: {fileID: -2404447410021661153}
+  - component: {fileID: 5284113975781957281}
+  - component: {fileID: 8834126905183352211}
   m_Layer: 0
   m_Name: manusia
   m_TagString: Untagged
@@ -68,7 +71,7 @@ CapsuleCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
@@ -126,3 +129,79 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &-2404447410021661153
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3137081618107802020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4ca3f1e8b7d4a2e9f6c1d3b5a7e9f21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  radiusMultiplier: 2
+  maxPositionOffset: 0.15
+  maxRotationAngle: 3.5
+  shakeFrequency: 30
+  shakeDuration: 0.7
+  falloffPower: 2
+--- !u!114 &5284113975781957281
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3137081618107802020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f3c2a91d84b4e6fa1c05b7d9e2f4a63, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  equipKey: 52
+  placeKey: 323
+  c4Prefab: {fileID: 794468596043685843, guid: 146a38dcb97d6504d887ead50a17bf4e, type: 3}
+  placedC4Prefab: {fileID: 794468596043685843, guid: 146a38dcb97d6504d887ead50a17bf4e,
+    type: 3}
+  placementRange: 1.5
+  minPlacementDistance: 0.4
+  placementMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundOnly: 0
+  minGroundNormalY: 0.65
+  surfaceOffset: 0.01
+  modelRotationOffset: {x: 0, y: 0, z: 0}
+  viewmodelPosition: {x: 0.13, y: -0.07, z: 0.4}
+  viewmodelEuler: {x: -89.4, y: 179.3, z: -178.6}
+  viewmodelScale: {x: 1, y: 1, z: 1}
+  validColor: {r: 0.1, g: 1, b: 0.25, a: 1}
+  invalidColor: {r: 1, g: 0.1, b: 0.1, a: 1}
+  tintStrength: 0.45
+  emissionIntensity: 1
+  lowerNearClipWhileEquipped: 0
+  nearClipWhileEquipped: 0.001
+
+--- !u!114 &8834126905183352211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3137081618107802020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 485c4e79e0f15cd46a6c2c1934d3fa84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  interactRange: 2
+  interactLayer:
+    serializedVersion: 2
+    m_Bits: 256
+  crosshairDot: {fileID: 0}
+  enableZoom: 1
+  normalFOV: 60
+  zoomFOV: 30
+  zoomSpeed: 10
+  c4PickupHoldDuration: 0.35
