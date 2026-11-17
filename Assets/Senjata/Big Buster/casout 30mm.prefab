@@ -222,7 +222,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxLifetime: 5
-  mass: 0.02
+  mass: 2
   hitMask:
     serializedVersion: 2
     m_Bits: 4294967295

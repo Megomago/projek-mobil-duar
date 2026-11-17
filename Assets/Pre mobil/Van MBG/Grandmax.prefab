@@ -1432,7 +1432,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   baseData: {fileID: 11400000, guid: 9def05a98a4a9b940afbb8feb597f1c8, type: 2}
-  gridSystem: {fileID: 0}
+  gridSystem: {fileID: 5787838988388702711}
   currentTotalMass: 1900
   currentPowerConsumption: 0
   currentPowerGeneration: 95
@@ -2260,7 +2260,7 @@ Transform:
   m_GameObject: {fileID: 7558075998858394260}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: -0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: 0.853, y: 1.165, z: -1.753}
+  m_LocalPosition: {x: 0.85, y: 1.52, z: -1.753}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

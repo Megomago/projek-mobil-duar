@@ -99,6 +99,7 @@ GameObject:
   - component: {fileID: 2351697176979766890}
   - component: {fileID: 4790200920671589781}
   - component: {fileID: 989606092473186480}
+  - component: {fileID: 543534129362122114}
   m_Layer: 6
   m_Name: 53mm shotgun
   m_TagString: Untagged
@@ -233,6 +234,38 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.2852337, y: 0.8318272, z: 0.28052965}
   m_Center: {x: 0.000000014901161, y: -0.011584151, z: 0.14026482}
+--- !u!114 &543534129362122114
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1979944428925729620}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d836c1b887ea0ca46aa0d315820e5d5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerCamera: {fileID: 0}
+  turretBase: {fileID: 0}
+  gunBarrel: {fileID: 0}
+  aimOrigin: {fileID: 3316068377910787084}
+  aimingSpeed: 120
+  maxAimDistance: 1000
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  autoDetectSideMount: 1
+  minPitch: -15
+  maxPitch: 45
+  minPitchSide: -3
+  maxPitchSide: 45
+  useYawLimit: 0
+  minYaw: -30
+  maxYaw: 30
+  foldInBlindSpot: 1
+  usePlayerInput: 1
+  freeLookKey: 99
 --- !u!1 &2386056903906821220
 GameObject:
   m_ObjectHideFlags: 0
@@ -350,6 +383,9 @@ MonoBehaviour:
   ejectionPortTransform: {fileID: 4602003926091051743}
   magazineDropPoint: {fileID: 0}
   recoilParts: []
+  recoilLinearFraction: 0.8
+  recoilPitchMinSpeed: 0.5
+  recoilPitchFullSpeed: 2
   rotaryParts: []
   rotatableParts: []
   hideDuringReload: []
@@ -468,6 +504,8 @@ MonoBehaviour:
   baseColor: {r: 1, g: 0, b: 0, a: 0.8}
   clearanceColor: {r: 1, g: 0.5, b: 0, a: 0.8}
   showGizmos: 1
+  yOffset: 0.06
+  xRay: 1
 --- !u!1 &7356724374313788430
 GameObject:
   m_ObjectHideFlags: 0
