@@ -90,6 +90,18 @@ namespace Weapons
         // ── Lifecycle ───────────────────────────────────────────────────────
 
         /// <summary>
+        /// Domain reload bisa dimatikan lewat "Enter Play Mode Options". Tanpa reset ini,
+        /// static <see cref="Instance"/> bisa menunjuk objek mati dari sesi sebelumnya.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            Instance = null;
+            _autoCreating = false;
+        }
+
+        /// <summary>
         /// Auto-spawn saat play mode, jadi tidak perlu setup apa pun di scene.
         /// Kalau mau tuning dari Inspector, tinggal tambahkan komponen ini
         /// manual ke salah satu object — komponen manual menang dan auto-spawn
@@ -113,13 +125,18 @@ namespace Weapons
 
         private static void EnsureExists()
         {
+            // UI runtime tidak boleh lahir di edit mode — itu sumber utama objek "nyangkut".
+            if (!RuntimeUI.CanCreate) return;
             if (Instance != null) return;
 
             _autoCreating = true;
 
-            var go = new GameObject("WeaponAimIndicatorManager (Runtime)");
-            go.hideFlags = HideFlags.DontSave;
-            go.AddComponent<WeaponAimIndicatorManager>();
+            var go = RuntimeUI.CreateRoot(
+                "WeaponAimIndicatorManager (Runtime)",
+                nameof(WeaponAimIndicatorManager),
+                persistAcrossScenes: true);
+
+            if (go != null) go.AddComponent<WeaponAimIndicatorManager>();
 
             _autoCreating = false;
         }
@@ -146,9 +163,9 @@ namespace Weapons
 
             Instance = this;
 
-            // Yang auto dibuat harus tahan pindah scene. Yang manual biarkan
-            // menempel di object scene-nya (jangan dipindah ke DontDestroyOnLoad).
-            if (_autoCreated) DontDestroyOnLoad(gameObject);
+            // Objek auto sudah di-DontDestroyOnLoad oleh RuntimeUI.CreateRoot supaya
+            // state toggle (F3) ikut pindah scene. Objek manual dibiarkan menempel
+            // di scene-nya masing-masing.
 
             _enabled = startEnabled;
         }
@@ -320,11 +337,15 @@ namespace Weapons
         private void CreateCanvas()
         {
             // Rootless: Screen Space Overlay tidak boleh ikut transform apa pun.
-            var root = new GameObject("___WeaponAimIndicatorCanvas (Runtime)");
-            root.hideFlags = HideFlags.DontSave;
+            //
+            // Canvas sengaja TIDAK DontDestroyOnLoad. Kalau ikut bertahan lintas scene,
+            // dia jadi "yatim" saat manager mati lebih dulu — dan mustahil dibersihkan
+            // sendiri. Cukup dibuat ulang lewat sceneLoaded -> EnsureExists -> EnsureVisuals.
+            var root = RuntimeUI.CreateRoot(
+                "___WeaponAimIndicatorCanvas (Runtime)",
+                $"{nameof(WeaponAimIndicatorManager)}.Canvas");
 
-            // Ikut bertahan saat pindah scene; dihancurkan sendiri di OnDestroy.
-            DontDestroyOnLoad(root);
+            if (root == null) return;
 
             _canvas = root.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -336,7 +357,7 @@ namespace Weapons
 
             // Titik tengah (referensi crosshair kamera).
             var dotGO = new GameObject("CenterDot");
-            dotGO.hideFlags = HideFlags.DontSave;
+            dotGO.hideFlags = RuntimeUI.Flags;
             dotGO.transform.SetParent(root.transform, false);
 
             _centerDotImage = dotGO.AddComponent<Image>();
@@ -361,7 +382,7 @@ namespace Weapons
         private RingEntry CreateRing(int index)
         {
             var go = new GameObject($"AimRing_{index}");
-            go.hideFlags = HideFlags.DontSave;
+            go.hideFlags = RuntimeUI.Flags;
             go.transform.SetParent(_canvas.transform, false);
 
             var image = go.AddComponent<Image>();
@@ -461,7 +482,7 @@ namespace Weapons
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             tex.name = name;
-            tex.hideFlags = HideFlags.DontSave;
+            tex.hideFlags = RuntimeUI.Flags;
             tex.wrapMode = TextureWrapMode.Clamp;
             tex.filterMode = FilterMode.Bilinear;
             return tex;
@@ -475,7 +496,7 @@ namespace Weapons
                 new Vector2(0.5f, 0.5f),
                 100f);
             sprite.name = name;
-            sprite.hideFlags = HideFlags.DontSave;
+            sprite.hideFlags = RuntimeUI.Flags;
             return sprite;
         }
 
@@ -483,12 +504,12 @@ namespace Weapons
         {
             if (sprite != null)
             {
-                Destroy(sprite);
+                RuntimeUI.DestroyObject(sprite);
                 sprite = null;
             }
             if (texture != null)
             {
-                Destroy(texture);
+                RuntimeUI.DestroyObject(texture);
                 texture = null;
             }
         }
@@ -505,7 +526,7 @@ namespace Weapons
         {
             if (_canvas != null)
             {
-                Destroy(_canvas.gameObject);
+                RuntimeUI.DestroyObject(_canvas.gameObject);
                 _canvas = null;
             }
 
