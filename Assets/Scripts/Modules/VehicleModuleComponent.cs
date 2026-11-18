@@ -52,11 +52,17 @@ public class VehicleModuleComponent : MonoBehaviour
         isDestroyed = false;
     }
 
-    public void TakeDamage(float damageAmount)
+    /// <summary>
+    /// Mengurangi HP modul dan mengembalikan damage efektif (setelah clamp sisa HP)
+    /// supaya ExplosionManager bisa melaporkan damage aktual.
+    /// </summary>
+    public float TakeDamage(float damageAmount)
     {
-        if (isDestroyed) return;
+        if (damageAmount <= 0f) return 0f;
+        if (isDestroyed) return 0f;
 
-        currentHealth -= damageAmount;
+        float before = currentHealth;
+        currentHealth = Mathf.Max(0f, currentHealth - damageAmount);
 
         if (placedModuleData != null)
             placedModuleData.currentHealth = currentHealth;
@@ -65,6 +71,8 @@ public class VehicleModuleComponent : MonoBehaviour
         {
             DestroyModule();
         }
+
+        return Mathf.Clamp(before - currentHealth, 0f, damageAmount);
     }
 
     private void DestroyModule()

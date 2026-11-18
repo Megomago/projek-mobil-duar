@@ -1,67 +1,149 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Ringkasan hasil SATU ledakan (tidak termasuk ledakan berantai turunannya).
+/// </summary>
+public struct ExplosionResult
+{
+    /// <summary>Jumlah target unik yang benar-benar menerima damage efektif &gt; 0.</summary>
+    public int hitCount;
+
+    /// <summary>Total damage efektif (setelah armor + clamp sisa HP target).</summary>
+    public float totalDamageDealt;
+
+    /// <summary>True jika ada target yang hancur karena ledakan ini.</summary>
+    public bool anyDestroyed;
+
+    /// <summary>Kendaraan dengan akumulasi damage efektif terbesar (null jika tidak ada).</summary>
+    public VehicleStatsManager primaryHitVehicle;
+}
+
 public static class ExplosionManager
 {
-    private static Collider[] _overlapCache = new Collider[256];
+    // ── Konstanta ────────────────────────────────────────────────────────────
+    private const int MaxOverlapColliders = 256;
+    private const int MaxChainExplosions = 64;
+    private const int MaxQueuedExplosions = 256;
 
     // Armor menyerap blast sebagai persentase terhadap besarnya tekanan ledakan.
     // Makin besar damage mentah, makin kecil porsi yang bisa ditahan pelat baja.
     private const float BlastArmorScale = 0.15f;
 
-    // Collection cache untuk Zero GC allocation
+    // Kurva rasio PEN/armor (kontinu & monotonik):
+    //   ratio 0.0 → 10% (spalling minimum)
+    //   ratio 0.5 → 40%
+    //   ratio 1.0 → 100%
+    //   ratio >1  → bonus hingga +50%
+    private const float MinPenFactor = 0.10f;
+    private const float MidPenFactor = 0.40f;
+    private const float MaxPenBonus = 0.50f;
+
+    private const float WarningThrottleSeconds = 5f;
+
+    /// <summary>
+    /// Mask default untuk ledakan yang tidak punya LayerMask sendiri (modul / critical part).
+    /// Caller yang mengirim LayerMask 0 akan otomatis memakai mask ini.
+    /// </summary>
+    public static readonly LayerMask DefaultHitMask = ~0;
+
+    // ── Buffer Zero-GC ───────────────────────────────────────────────────────
+    private static Collider[] _overlapCache = new Collider[MaxOverlapColliders];
+
     private static readonly List<PlacedModule> _tempSnapshot = new List<PlacedModule>();
     private static readonly List<Collider> _tempColliders = new List<Collider>();
     private static readonly HashSet<PlacedModule> _damagedModulesCache = new HashSet<PlacedModule>();
+    private static readonly HashSet<WheelHealth> _damagedWheels = new HashSet<WheelHealth>();
+    private static readonly HashSet<VehicleCriticalPart> _damagedCriticalParts = new HashSet<VehicleCriticalPart>();
+    private static readonly HashSet<SimpleTarget> _damagedSimpleTargets = new HashSet<SimpleTarget>();
     private static readonly HashSet<Rigidbody> _uniqueRigidbodies = new HashSet<Rigidbody>();
+
+    private struct VehicleDamageEntry
+    {
+        public VehicleStatsManager vehicle;
+        public float damage;
+    }
+
+    private static readonly List<VehicleDamageEntry> _vehicleDamage = new List<VehicleDamageEntry>(8);
+
+    // ── Re-entrancy guard (ledakan berantai) ─────────────────────────────────
+    private struct PendingExplosion
+    {
+        public Vector3 point;
+        public float radius;
+        public float maxDamage;
+        public float maxForce;
+        public VehicleStatsManager targetVehicle;
+        public LayerMask hitMask;
+        public VehicleStatsManager ownerVehicle;
+        public float penetration;
+        public float upwardsModifier;
+        public VehicleStatsManager sourceVehicle;
+    }
+
+    private static readonly Queue<PendingExplosion> _pendingExplosions = new Queue<PendingExplosion>();
+    private static bool _isDetonating;
+
+    private static float _nextOverflowWarningTime;
+    private static float _nextQueueWarningTime;
+
+    /// <summary>
+    /// Reset seluruh state static saat masuk Play Mode. Penting kalau opsi
+    /// "Enter Play Mode Options" mematikan domain reload: queue/flag bisa
+    /// tertinggal dari sesi sebelumnya.
+    /// </summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        _isDetonating = false;
+        _pendingExplosions.Clear();
+        _nextOverflowWarningTime = 0f;
+        _nextQueueWarningTime = 0f;
+        ClearDamageCaches();
+        ClearScratchBuffers();
+
+        if (_overlapCache == null || _overlapCache.Length != MaxOverlapColliders)
+            _overlapCache = new Collider[MaxOverlapColliders];
+    }
+
+    // ── Damage ───────────────────────────────────────────────────────────────
 
     /// <summary>
     /// Menghitung damage ledakan setelah mitigasi armor.
-    /// Penetrasi tetap menentukan seberapa dalam ledakan masuk (bonus/penalti rasio PEN/DEF),
-    /// lalu armor menyerap energi ledakan secara proporsional terhadap besarnya tekanan.
-    /// Pelat baja menahan ledakan jarak jauh, tapi ledakan jarak dekat tetap menembus.
+    /// Kurva PEN/armor kontinu dan monotonik: pen = 0 TIDAK boleh lebih sakit
+    /// daripada pen &gt; 0 (dulu bug: pen 0 melewati seluruh blok penalti).
     /// </summary>
     public static float CalculateExplosionDamage(float rawDamage, float armor, float pen = 0f)
     {
         if (rawDamage <= 0f) return 0f;
         if (armor <= 0f) return rawDamage;
 
-        // 1. Efek penetrasi (sama seperti sebelumnya, tidak mengubah stat senjata).
-        float damageAfterPen = rawDamage;
-        if (pen > 0f)
+        float ratio = Mathf.Max(0f, pen) / armor;
+        float penFactor;
+
+        if (ratio <= 0.5f)
         {
-            float ratio = pen / armor;
-            if (ratio < 0.5f)
-            {
-                // Armor terlalu tebal untuk ditembus ledakan: hanya sedikit spalling/getaran (maks 10%)
-                damageAfterPen = rawDamage * Mathf.Clamp01(ratio * 0.2f);
-            }
-            else if (ratio < 1.0f)
-            {
-                // Penetrasi parsial: damage tereduksi proporsional
-                damageAfterPen = rawDamage * (ratio * 0.8f);
-            }
-            else
-            {
-                // Menembus armor: damage penuh (+ bonus jika pen jauh di atas armor)
-                float bonus = Mathf.Clamp(ratio - 1f, 0f, 0.5f);
-                damageAfterPen = rawDamage * (1f + bonus);
-            }
+            // Spalling minimum 10% → naik halus ke 40% di ratio 0.5.
+            penFactor = Mathf.Lerp(MinPenFactor, MidPenFactor, ratio / 0.5f);
+        }
+        else if (ratio <= 1f)
+        {
+            // Penetrasi parsial: 40% → 100% di ratio 1.0 (tanpa lonjakan).
+            penFactor = Mathf.Lerp(MidPenFactor, 1f, (ratio - 0.5f) / 0.5f);
+        }
+        else
+        {
+            // Menembus armor: damage penuh + bonus maksimum +50%.
+            penFactor = 1f + Mathf.Clamp(ratio - 1f, 0f, MaxPenBonus);
         }
 
-        // 2. Mitigasi armor berbasis tekanan.
-        //    Dulu: rawDamage - armor (armor 10 tidak berarti apa-apa di damage 200-2000).
-        //    Sekarang: armor / (armor + rawDamage * 0.15).
-        //    Contoh armor 10 → 25% di damage 200, 12% di damage 500, 35% di damage 125.
-        //    Contoh armor 30 (critical part) → 40% di damage 300, 29% di damage 500.
+        // Mitigasi armor berbasis tekanan: armor / (armor + rawDamage * 0.15).
         float mitigation = armor / (armor + rawDamage * BlastArmorScale);
-        return damageAfterPen * Mathf.Clamp01(1f - mitigation);
+        return rawDamage * penFactor * Mathf.Clamp01(1f - mitigation);
     }
 
     /// <summary>
-    /// Kurva falloff ledakan tunggal (linear, angka tetap sama seperti sebelumnya).
-    /// Dipakai grid propagation DAN world pass supaya keduanya konsisten.
-    /// Jarak selalu Euclidean, bukan jumlah langkah BFS.
+    /// Kurva falloff ledakan tunggal (linear). Jarak selalu Euclidean.
     /// </summary>
     private static float CalculateBlastDamage(float distance, float radius, float maxDamage)
     {
@@ -69,7 +151,20 @@ public static class ExplosionManager
         return maxDamage * Mathf.Clamp01(1f - (distance / radius));
     }
 
-    public static void Detonate(
+    // ── Detonate ─────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Memicu ledakan. Aman terhadap re-entrancy: kalau dipanggil dari dalam
+    /// TakeDamage (ledakan berantai), ledakan baru diantrekan dan diproses
+    /// berurutan setelah loop saat ini selesai.
+    /// </summary>
+    /// <param name="ownerVehicle">Kendaraan yang TIDAK boleh menerima damage (penembak).</param>
+    /// <param name="sourceVehicle">
+    /// Kendaraan asal ledakan. Hanya dipakai untuk mengecualikan collider-nya sendiri
+    /// dari occlusion Linecast (blast yang lahir di dalam bodi tetap bisa keluar),
+    /// TIDAK men-skip damage ke kendaraan tersebut.
+    /// </param>
+    public static ExplosionResult Detonate(
         Vector3 point,
         float radius,
         float maxDamage,
@@ -78,140 +173,108 @@ public static class ExplosionManager
         LayerMask hitMask,
         VehicleStatsManager ownerVehicle = null,
         float penetration = 0f,
-        float upwardsModifier = 1f
+        float upwardsModifier = 1f,
+        VehicleStatsManager sourceVehicle = null
     )
     {
-        int count = Physics.OverlapSphereNonAlloc(
-            point, radius, _overlapCache, hitMask, QueryTriggerInteraction.Collide);
-
-        // Auto-detect target vehicle jika null (misal roket meledak di tanah/near-miss)
-        if (targetVehicle == null)
+        PendingExplosion pending = new PendingExplosion
         {
-            float closestDist = float.MaxValue;
-            for (int i = 0; i < count; i++)
+            point = point,
+            radius = Mathf.Max(0f, radius),
+            maxDamage = Mathf.Max(0f, maxDamage),
+            maxForce = Mathf.Max(0f, maxForce),
+            targetVehicle = targetVehicle,
+            hitMask = hitMask.value == 0 ? DefaultHitMask : hitMask,
+            ownerVehicle = ownerVehicle,
+            penetration = penetration,
+            upwardsModifier = upwardsModifier,
+            sourceVehicle = sourceVehicle
+        };
+
+        // Re-entrant: antrekan, jangan sentuh buffer yang sedang dipakai.
+        if (_isDetonating)
+        {
+            if (_pendingExplosions.Count >= MaxQueuedExplosions)
             {
-                Collider c = _overlapCache[i];
-                if (c == null) continue;
-                var p = c.GetComponent<HitboxProxy>();
-                var v = p != null ? p.statsManager : c.GetComponentInParent<VehicleStatsManager>();
-                if (v != null && v != ownerVehicle)
-                {
-                    float d = Vector3.Distance(point, c.ClosestPoint(point));
-                    if (d < closestDist)
-                    {
-                        closestDist = d;
-                        targetVehicle = v;
-                    }
-                }
+                WarnThrottled(ref _nextQueueWarningTime,
+                    $"[ExplosionManager] Queue ledakan penuh ({MaxQueuedExplosions}); ledakan dibuang untuk mencegah loop tak terbatas.");
+                return default;
             }
+
+            _pendingExplosions.Enqueue(pending);
+            return default;
         }
 
-        // 1. Grid propagation — damage modul internal via jarak Euclidean & air shockwave
-        _damagedModulesCache.Clear();
-        if (targetVehicle != null)
-            PropagateGridExplosion(targetVehicle, point, radius, maxDamage, penetration);
+        _isDetonating = true;
+        ExplosionResult primaryResult;
 
-        // 2. World OverlapSphere — damage non-modul & modul sekunder/kendaraan lain
-        for (int i = 0; i < count; i++)
+        try
         {
-            Collider col = _overlapCache[i];
-            if (col == null) continue;
+            primaryResult = ProcessExplosion(pending);
 
-            // HitboxProxy lookup — flat GetComponent, zero hierarchy traversal
-            var proxy = col.GetComponent<HitboxProxy>();
-
-            // Skip kendaraan penembak (self-damage prevention)
-            var colVehicle = proxy != null ? proxy.statsManager : col.GetComponentInParent<VehicleStatsManager>();
-            if (colVehicle != null && ownerVehicle != null && colVehicle == ownerVehicle)
-                continue;
-
-            // Skip modul dari targetVehicle (sudah di-handle oleh grid propagation)
-            if (targetVehicle != null && colVehicle != null && colVehicle == targetVehicle)
+            int processed = 1;
+            while (_pendingExplosions.Count > 0)
             {
-                if (targetVehicle.moduleColliderMap.ContainsKey(col))
-                    continue;
-            }
-
-            // Bukan kendaraan / target yang bisa dirusak — skip
-            if (proxy == null && colVehicle == null && col.GetComponentInParent<SimpleTarget>() == null)
-                continue;
-
-            Vector3 targetPoint = col.ClosestPoint(point);
-            float distance = Vector3.Distance(point, targetPoint);
-            if (distance > radius) continue;
-
-            // Linecast occlusion — hanya rintangan eksternal (tembok/terrain) yang memblokir shockwave.
-            // Collider milik kendaraan itu sendiri (misal bodi luar) TIDAK memblokir shockwave ke part internal!
-            if (Physics.Linecast(point, targetPoint, out RaycastHit occlusionHit, hitMask))
-            {
-                if (occlusionHit.collider != col)
+                if (processed >= MaxChainExplosions)
                 {
-                    var hitVehicle = occlusionHit.collider.GetComponentInParent<VehicleStatsManager>();
-                    bool isSameVehicle = (colVehicle != null && hitVehicle == colVehicle) ||
-                                         (occlusionHit.transform.root == col.transform.root);
-                    if (!isSameVehicle)
-                    {
-                        // Terhalang objek luar/tembok lingkungan
-                        continue;
-                    }
+                    int dropped = _pendingExplosions.Count;
+                    _pendingExplosions.Clear();
+                    Debug.LogWarning($"[ExplosionManager] Chain explosion melewati batas {MaxChainExplosions}; {dropped} ledakan dibatalkan.");
+                    break;
                 }
-            }
 
-            float rawDamage = CalculateBlastDamage(distance, radius, maxDamage);
-            if (rawDamage <= 0f) continue;
-
-            // Damage ke Modul pada kendaraan sekunder (atau jika targetVehicle null)
-            if (colVehicle != null && colVehicle.moduleColliderMap.TryGetValue(col, out var placedMod))
-            {
-                if (placedMod != null && placedMod.moduleTemplate != null
-                    && _damagedModulesCache.Add(placedMod))
-                {
-                    float modDamage = CalculateExplosionDamage(rawDamage, placedMod.moduleTemplate.armor, penetration);
-                    ApplyModuleDamage(placedMod, modDamage);
-                }
-                continue;
-            }
-
-            // Damage ke Wheel (mitigasi armor roda)
-            var wheel = proxy != null ? proxy.wheelHealth : col.GetComponentInParent<WheelHealth>();
-            if (wheel != null)
-            {
-                float wheelDamage = CalculateExplosionDamage(rawDamage, wheel.armor, penetration);
-                wheel.TakeDamage(wheelDamage);
-                continue;
-            }
-
-            // Damage ke Critical Part (Engine, FuelTank, dll dengan mitigasi armor part)
-            var critPart = proxy != null ? proxy.criticalPart : col.GetComponentInParent<VehicleCriticalPart>();
-            if (critPart != null)
-            {
-                float critDamage = CalculateExplosionDamage(rawDamage, critPart.armor, penetration);
-                critPart.TakeDamage(critDamage);
-                continue;
-            }
-
-            // Damage ke SimpleTarget (test dummy, environment)
-            var simpleTarget = proxy != null ? proxy.simpleTarget : col.GetComponentInParent<SimpleTarget>();
-            if (simpleTarget != null)
-            {
-                simpleTarget.TakeDamage(rawDamage, penetration, 0f);
+                ProcessExplosion(_pendingExplosions.Dequeue());
+                processed++;
             }
         }
-
-        // 3. Explosion force ke semua Rigidbody di radius (FIX: HashSet filter anti-NASA space program!)
-        _uniqueRigidbodies.Clear();
-        for (int i = 0; i < count; i++)
+        finally
         {
-            Collider col = _overlapCache[i];
-            if (col == null || col.attachedRigidbody == null) continue;
-            if (_uniqueRigidbodies.Add(col.attachedRigidbody))
-            {
-                col.attachedRigidbody.AddExplosionForce(maxForce, point, radius, upwardsModifier, ForceMode.Impulse);
-            }
+            // Selalu bersihkan, termasuk kalau ada exception di tengah chain.
+            _pendingExplosions.Clear();
+            _isDetonating = false;
+            ClearDamageCaches();
+            ClearScratchBuffers();
         }
+
+        return primaryResult;
     }
 
-    private static void PropagateGridExplosion(VehicleStatsManager mgr, Vector3 explosionPoint, float radius, float maxDamage, float penetration)
+    private static ExplosionResult ProcessExplosion(PendingExplosion e)
+    {
+        ExplosionResult result = default;
+        ClearDamageCaches();
+
+        int count = Physics.OverlapSphereNonAlloc(
+            e.point, e.radius, _overlapCache, e.hitMask, QueryTriggerInteraction.Collide);
+
+        if (count >= _overlapCache.Length)
+        {
+            WarnThrottled(ref _nextOverflowWarningTime,
+                $"[ExplosionManager] OverlapSphereNonAlloc menyentuh batas buffer {_overlapCache.Length} collider di {e.point}. Sebagian target mungkin terlewat.");
+        }
+
+        // Auto-detect target vehicle jika null (misal roket meledak di tanah/near-miss).
+        VehicleStatsManager targetVehicle = e.targetVehicle;
+        if (targetVehicle == null)
+            targetVehicle = FindClosestVehicle(e.point, count, e.ownerVehicle);
+
+        // 1. Grid propagation — damage modul internal via jarak Euclidean & air shockwave.
+        if (targetVehicle != null)
+            PropagateGridExplosion(ref result, targetVehicle, e);
+
+        // 2. World overlap — non-modul & modul kendaraan sekunder.
+        ApplyWorldDamage(ref result, count, targetVehicle, e);
+
+        // 3. Explosion force ke semua Rigidbody unik di radius.
+        ApplyForce(count, e);
+
+        FinalizePrimaryVehicle(ref result);
+        return result;
+    }
+
+    // ── Grid propagation ─────────────────────────────────────────────────────
+
+    private static void PropagateGridExplosion(ref ExplosionResult result, VehicleStatsManager mgr, PendingExplosion e)
     {
         if (mgr == null || mgr.installedModules.Count == 0) return;
 
@@ -226,30 +289,44 @@ public static class ExplosionManager
             PlacedModule mod = _tempSnapshot[i];
             if (mod == null || mod.moduleTemplate == null) continue;
 
-            // Modul bisa sudah di-uninstall oleh ledakan berantai sebelumnya.
+            // Modul bisa sudah di-uninstall oleh ledakan sebelumnya.
             if (!mgr.installedModules.Contains(mod)) continue;
 
-            // Tidak ada batas zona di sini: SEMUA zona (Roof, Hull, Hood, internal, dll)
-            // dihitung dengan jarak Euclidean yang sama, jadi shockwave bisa menembus
-            // batas zona dan bentuknya bola — bukan belah ketupat ala BFS 4-neighbor.
-            float distance = GetClosestModuleDistance(mod, explosionPoint);
-            float rawDamage = CalculateBlastDamage(distance, radius, maxDamage);
+            float distance = GetClosestModuleDistance(mod, e.point, out Vector3 closestPoint, out Collider closestCollider);
+            if (distance > e.radius) continue;
+
+            float rawDamage = CalculateBlastDamage(distance, e.radius, e.maxDamage);
             if (rawDamage <= 0f) continue;
 
             if (!_damagedModulesCache.Add(mod)) continue;
 
-            float actualDamage = CalculateExplosionDamage(rawDamage, mod.moduleTemplate.armor, penetration);
-            ApplyModuleDamage(mod, actualDamage);
+            // Occlusion per-modul: modul di balik tembok tidak ikut kena,
+            // modul yang terekspos tetap kena walau kendaraannya setengah terlindung.
+            if (IsOccluded(e.point, closestPoint, closestCollider, mgr, e.sourceVehicle, e.hitMask))
+                continue;
+
+            float actualDamage = CalculateExplosionDamage(rawDamage, mod.moduleTemplate.armor, e.penetration);
+            float applied = ApplyModuleDamage(mod, actualDamage, out bool destroyed);
+            RegisterDamage(ref result, mgr, applied, destroyed);
         }
     }
 
     /// <summary>
-    /// Jarak Euclidean terdekat dari titik ledakan ke salah satu collider modul.
-    /// Menggantikan hitungan langkah BFS yang bikin radius berbentuk belah ketupat.
+    /// Jarak Euclidean terdekat dari titik ledakan ke salah satu collider modul,
+    /// sekaligus mengembalikan titik & collider terdekat untuk uji occlusion.
     /// </summary>
-    private static float GetClosestModuleDistance(PlacedModule mod, Vector3 point)
+    private static float GetClosestModuleDistance(
+        PlacedModule mod, Vector3 point, out Vector3 closestPoint, out Collider closestCollider)
     {
-        if (mod.spawnedPrefab == null) return float.MaxValue;
+        closestCollider = null;
+
+        if (mod.spawnedPrefab == null)
+        {
+            closestPoint = point;
+            return float.MaxValue;
+        }
+
+        closestPoint = mod.spawnedPrefab.transform.position;
 
         _tempColliders.Clear();
         mod.spawnedPrefab.GetComponentsInChildren(true, _tempColliders);
@@ -258,30 +335,315 @@ public static class ExplosionManager
         for (int i = 0; i < _tempColliders.Count; i++)
         {
             Collider col = _tempColliders[i];
-            if (col == null || !col.enabled) continue;
+            if (!IsColliderUsable(col)) continue;
 
-            float d = Vector3.Distance(point, col.ClosestPoint(point));
-            if (d < closest) closest = d;
+            Vector3 candidate = GetSafeClosestPoint(col, point);
+            float d = Vector3.Distance(point, candidate);
+            if (d < closest)
+            {
+                closest = d;
+                closestPoint = candidate;
+                closestCollider = col;
+            }
         }
 
         // Fallback modul tanpa collider aktif: pakai pivot prefab.
         if (closest == float.MaxValue)
-            closest = Vector3.Distance(point, mod.spawnedPrefab.transform.position);
+            closest = Vector3.Distance(point, closestPoint);
 
         return closest;
     }
 
-    private static void ApplyModuleDamage(PlacedModule mod, float damage)
+    private static float ApplyModuleDamage(PlacedModule mod, float damage, out bool destroyed)
     {
-        if (damage <= 0f) return;
+        destroyed = false;
+        if (mod == null || damage <= 0f) return 0f;
 
         VehicleModuleComponent comp = mod.spawnedPrefab != null
             ? mod.spawnedPrefab.GetComponent<VehicleModuleComponent>()
             : null;
 
         if (comp != null)
-            comp.TakeDamage(damage);
-        else
-            mod.currentHealth -= damage;
+        {
+            bool wasDestroyed = comp.isDestroyed;
+            float applied = comp.TakeDamage(damage);
+            destroyed = !wasDestroyed && comp.isDestroyed;
+            return applied;
+        }
+
+        float before = mod.currentHealth;
+        mod.currentHealth = Mathf.Max(0f, mod.currentHealth - damage);
+        destroyed = before > 0f && mod.currentHealth <= 0f;
+        return Mathf.Clamp(before - mod.currentHealth, 0f, damage);
+    }
+
+    // ── World pass ───────────────────────────────────────────────────────────
+
+    private static void ApplyWorldDamage(
+        ref ExplosionResult result, int count, VehicleStatsManager targetVehicle, PendingExplosion e)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Collider col = _overlapCache[i];
+            if (!IsColliderUsable(col)) continue;
+
+            // HitboxProxy lookup — flat GetComponent, zero hierarchy traversal.
+            HitboxProxy proxy = col.GetComponent<HitboxProxy>();
+            VehicleStatsManager colVehicle = ResolveVehicle(col, proxy);
+
+            // Skip kendaraan penembak (self-damage prevention).
+            if (colVehicle != null && e.ownerVehicle != null && colVehicle == e.ownerVehicle)
+                continue;
+
+            // Skip modul dari targetVehicle (sudah di-handle grid propagation).
+            if (targetVehicle != null && colVehicle != null && colVehicle == targetVehicle
+                && targetVehicle.moduleColliderMap.ContainsKey(col))
+                continue;
+
+            WheelHealth wheel = proxy != null ? proxy.wheelHealth : col.GetComponentInParent<WheelHealth>();
+            VehicleCriticalPart critPart = proxy != null ? proxy.criticalPart : col.GetComponentInParent<VehicleCriticalPart>();
+            SimpleTarget simpleTarget = proxy != null ? proxy.simpleTarget : col.GetComponentInParent<SimpleTarget>();
+
+            // Bukan kendaraan / target yang bisa dirusak — skip.
+            if (proxy == null && colVehicle == null && simpleTarget == null) continue;
+
+            Vector3 targetPoint = GetSafeClosestPoint(col, e.point);
+            float distance = Vector3.Distance(e.point, targetPoint);
+            if (distance > e.radius) continue;
+
+            // Occlusion per-target, termasuk untuk targetVehicle (dulu grid pass
+            // menembus tembok). Bandingkan kendaraan, bukan transform.root.
+            if (IsOccluded(e.point, targetPoint, col, colVehicle, e.sourceVehicle, e.hitMask))
+                continue;
+
+            float rawDamage = CalculateBlastDamage(distance, e.radius, e.maxDamage);
+            if (rawDamage <= 0f) continue;
+
+            // Modul pada kendaraan sekunder (atau saat targetVehicle null).
+            if (colVehicle != null && colVehicle.moduleColliderMap.TryGetValue(col, out PlacedModule placedMod))
+            {
+                if (placedMod != null && placedMod.moduleTemplate != null && _damagedModulesCache.Add(placedMod))
+                {
+                    float modDamage = CalculateExplosionDamage(rawDamage, placedMod.moduleTemplate.armor, e.penetration);
+                    float applied = ApplyModuleDamage(placedMod, modDamage, out bool destroyed);
+                    RegisterDamage(ref result, colVehicle, applied, destroyed);
+                }
+                continue;
+            }
+
+            // Wheel (mitigasi armor roda) — dedupe multi-collider.
+            if (wheel != null)
+            {
+                if (!_damagedWheels.Add(wheel)) continue;
+
+                float wheelDamage = CalculateExplosionDamage(rawDamage, wheel.armor, e.penetration);
+                bool wasDestroyed = wheel.isDestroyed;
+                float applied = wheel.TakeDamage(wheelDamage);
+                RegisterDamage(ref result, colVehicle, applied, !wasDestroyed && wheel.isDestroyed);
+                continue;
+            }
+
+            // Critical part (engine, fuel tank, dll) — dedupe multi-collider.
+            if (critPart != null)
+            {
+                if (!_damagedCriticalParts.Add(critPart)) continue;
+
+                float critDamage = CalculateExplosionDamage(rawDamage, critPart.armor, e.penetration);
+                float before = critPart.currentHealth;
+                float applied = critPart.TakeDamage(critDamage);
+                RegisterDamage(ref result, colVehicle, applied, before > 0f && critPart.currentHealth <= 0f);
+                continue;
+            }
+
+            // SimpleTarget (test dummy, environment) — dedupe multi-collider.
+            if (simpleTarget != null)
+            {
+                if (!_damagedSimpleTargets.Add(simpleTarget)) continue;
+
+                // Explosion bypass OptFormula: pen kinetik tidak relevan untuk blast.
+                float simpleDamage = CalculateExplosionDamage(rawDamage, simpleTarget.defense, e.penetration);
+                float before = simpleTarget.currentHealth;
+                float applied = simpleTarget.TakeExplosionDamage(simpleDamage);
+                RegisterDamage(ref result, colVehicle, applied, before > 0f && simpleTarget.currentHealth <= 0f);
+            }
+        }
+    }
+
+    private static void ApplyForce(int count, PendingExplosion e)
+    {
+        if (e.maxForce <= 0f) return;
+
+        _uniqueRigidbodies.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            Collider col = _overlapCache[i];
+            if (col == null || col.attachedRigidbody == null) continue;
+
+            if (_uniqueRigidbodies.Add(col.attachedRigidbody))
+                col.attachedRigidbody.AddExplosionForce(
+                    e.maxForce, e.point, e.radius, e.upwardsModifier, ForceMode.Impulse);
+        }
+    }
+
+    // ── Hasil / akuntansi ────────────────────────────────────────────────────
+
+    private static void RegisterDamage(
+        ref ExplosionResult result, VehicleStatsManager vehicle, float appliedDamage, bool destroyed)
+    {
+        if (appliedDamage > 0f)
+        {
+            result.hitCount++;
+            result.totalDamageDealt += appliedDamage;
+            AccumulateVehicleDamage(vehicle, appliedDamage);
+        }
+
+        if (destroyed)
+            result.anyDestroyed = true;
+    }
+
+    private static void AccumulateVehicleDamage(VehicleStatsManager vehicle, float damage)
+    {
+        if (vehicle == null) return;
+
+        for (int i = 0; i < _vehicleDamage.Count; i++)
+        {
+            if (_vehicleDamage[i].vehicle == vehicle)
+            {
+                VehicleDamageEntry entry = _vehicleDamage[i];
+                entry.damage += damage;
+                _vehicleDamage[i] = entry;
+                return;
+            }
+        }
+
+        _vehicleDamage.Add(new VehicleDamageEntry { vehicle = vehicle, damage = damage });
+    }
+
+    private static void FinalizePrimaryVehicle(ref ExplosionResult result)
+    {
+        float best = 0f;
+        for (int i = 0; i < _vehicleDamage.Count; i++)
+        {
+            VehicleDamageEntry entry = _vehicleDamage[i];
+            if (entry.vehicle == null || entry.damage <= best) continue;
+
+            best = entry.damage;
+            result.primaryHitVehicle = entry.vehicle;
+        }
+    }
+
+    // ── Helper collider / occlusion ──────────────────────────────────────────
+
+    private static bool IsColliderUsable(Collider col)
+    {
+        // GetComponentsInChildren(true, ...) menyertakan GameObject nonaktif;
+        // collider di hierarchy nonaktif tidak boleh ikut dihitung (ClosestPoint
+        // pada collider disabled mengembalikan input position → jarak 0).
+        return col != null && col.enabled && col.gameObject.activeInHierarchy;
+    }
+
+    private static Vector3 GetSafeClosestPoint(Collider col, Vector3 point)
+    {
+        // ClosestPoint hanya valid untuk Box/Sphere/Capsule/convex Mesh.
+        if (col is BoxCollider || col is SphereCollider || col is CapsuleCollider)
+            return col.ClosestPoint(point);
+
+        if (col is MeshCollider mesh && mesh.convex)
+            return col.ClosestPoint(point);
+
+        // Non-convex MeshCollider, WheelCollider, TerrainCollider, dll.
+        return col.bounds.ClosestPoint(point);
+    }
+
+    private static VehicleStatsManager ResolveVehicle(Collider col)
+    {
+        if (col == null) return null;
+        return ResolveVehicle(col, col.GetComponent<HitboxProxy>());
+    }
+
+    private static VehicleStatsManager ResolveVehicle(Collider col, HitboxProxy proxy)
+    {
+        if (proxy != null && proxy.statsManager != null)
+            return proxy.statsManager;
+
+        return col != null ? col.GetComponentInParent<VehicleStatsManager>() : null;
+    }
+
+    /// <summary>
+    /// True jika garis dari titik ledakan ke target terhalang objek luar.
+    /// Collider milik kendaraan target maupun kendaraan asal (sourceVehicle)
+    /// dianggap TIDAK memblokir — hanya tembok/prop/kendaraan lain.
+    /// </summary>
+    private static bool IsOccluded(
+        Vector3 origin,
+        Vector3 target,
+        Collider targetCollider,
+        VehicleStatsManager targetVehicle,
+        VehicleStatsManager sourceVehicle,
+        LayerMask hitMask)
+    {
+        if ((target - origin).sqrMagnitude <= 0.0001f) return false;
+
+        if (!Physics.Linecast(origin, target, out RaycastHit hit, hitMask, QueryTriggerInteraction.Collide))
+            return false;
+
+        if (targetCollider != null && hit.collider == targetCollider)
+            return false;
+
+        VehicleStatsManager blockerVehicle = ResolveVehicle(hit.collider);
+        if (blockerVehicle != null && (blockerVehicle == targetVehicle || blockerVehicle == sourceVehicle))
+            return false;
+
+        return true;
+    }
+
+    private static VehicleStatsManager FindClosestVehicle(Vector3 point, int count, VehicleStatsManager ownerVehicle)
+    {
+        VehicleStatsManager closestVehicle = null;
+        float closestDist = float.MaxValue;
+
+        for (int i = 0; i < count; i++)
+        {
+            Collider c = _overlapCache[i];
+            if (!IsColliderUsable(c)) continue;
+
+            VehicleStatsManager v = ResolveVehicle(c);
+            if (v == null || (ownerVehicle != null && v == ownerVehicle)) continue;
+
+            float d = Vector3.Distance(point, GetSafeClosestPoint(c, point));
+            if (d < closestDist)
+            {
+                closestDist = d;
+                closestVehicle = v;
+            }
+        }
+
+        return closestVehicle;
+    }
+
+    // ── Utilitas ─────────────────────────────────────────────────────────────
+
+    private static void ClearDamageCaches()
+    {
+        _damagedModulesCache.Clear();
+        _damagedWheels.Clear();
+        _damagedCriticalParts.Clear();
+        _damagedSimpleTargets.Clear();
+        _uniqueRigidbodies.Clear();
+        _vehicleDamage.Clear();
+    }
+
+    private static void ClearScratchBuffers()
+    {
+        _tempSnapshot.Clear();
+        _tempColliders.Clear();
+    }
+
+    private static void WarnThrottled(ref float nextWarningTime, string message)
+    {
+        if (Time.unscaledTime < nextWarningTime) return;
+
+        nextWarningTime = Time.unscaledTime + WarningThrottleSeconds;
+        Debug.LogWarning(message);
     }
 }

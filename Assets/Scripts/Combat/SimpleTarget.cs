@@ -31,6 +31,8 @@ public class SimpleTarget : MonoBehaviour
 
     public OptResult TakeDamage(float atk, float pen, float muzzleVel)
     {
+        // Hit 0 damage tidak boleh membunuh isOneHitPart.
+        if (atk <= 0f) return default;
         if (_isDead) return default;
 
         if (isOneHitPart)
@@ -50,6 +52,36 @@ public class SimpleTarget : MonoBehaviour
         if (currentHealth <= 0f) Die();
         
         return r2;
+    }
+
+    /// <summary>
+    /// Jalur damage khusus ledakan: bypass OptFormula (blast tidak butuh
+    /// syarat PEN &gt;= DEF seperti peluru kinetik). Mitigasi armor sudah dihitung
+    /// oleh ExplosionManager. Mengembalikan damage efektif setelah clamp sisa HP.
+    /// </summary>
+    public float TakeExplosionDamage(float damage)
+    {
+        if (damage <= 0f) return 0f;
+        if (_isDead) return 0f;
+
+        if (isOneHitPart)
+        {
+            float oneHitApplied = Mathf.Max(0f, currentHealth);
+            currentHealth = 0f;
+            Die();
+            return oneHitApplied;
+        }
+
+        float before = currentHealth;
+        currentHealth = Mathf.Max(0f, currentHealth - damage);
+
+        #if UNITY_EDITOR
+        Debug.Log($"[CUBE] {name} | EXPLOSION → DMG:{damage:F1} | HP:{currentHealth:F1}/{maxHealth}");
+        #endif
+
+        if (currentHealth <= 0f) Die();
+
+        return Mathf.Clamp(before - currentHealth, 0f, damage);
     }
 
     void Die()

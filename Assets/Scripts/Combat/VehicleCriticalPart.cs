@@ -119,25 +119,34 @@ public class VehicleCriticalPart : MonoBehaviour
         }
     }
 
-    public void TakeDamage(float damage)
+    /// <summary>
+    /// Mengurangi HP part dan mengembalikan damage efektif (setelah clamp sisa HP).
+    /// Guard damage &lt;= 0 wajib di atas cabang isOneHitPart supaya hit 0 damage
+    /// tidak pernah menghancurkan part.
+    /// </summary>
+    public float TakeDamage(float damage)
     {
-        if (currentHealth <= 0f) return;
+        if (damage <= 0f) return 0f;
+        if (currentHealth <= 0f) return 0f;
 
         if (isOneHitPart)
         {
+            float oneHitApplied = Mathf.Max(0f, currentHealth);
             currentHealth = 0f;
             OnDestroyed();
-            return;
+            return oneHitApplied;
         }
 
-        currentHealth -= damage;
-        currentHealth = Mathf.Max(0f, currentHealth);
+        float before = currentHealth;
+        currentHealth = Mathf.Max(0f, currentHealth - damage);
 
         #if UNITY_EDITOR
         Debug.Log($"[CriticalPart] {partName} terkena damage {damage}! HP: {currentHealth}/{maxHealth}");
         #endif
 
         if (currentHealth <= 0f) OnDestroyed();
+
+        return Mathf.Clamp(before - currentHealth, 0f, damage);
     }
 
     private void OnDestroyed()

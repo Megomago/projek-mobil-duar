@@ -22,17 +22,24 @@ public class WheelHealth : MonoBehaviour
         isDestroyed = false;
     }
 
-    public void TakeDamage(float damage)
+    /// <summary>
+    /// Mengurangi HP roda dan mengembalikan damage efektif (setelah clamp sisa HP).
+    /// </summary>
+    public float TakeDamage(float damage)
     {
-        if (isDestroyed) return;
+        if (damage <= 0f) return 0f;
+        if (isDestroyed) return 0f;
 
+        float before = currentHealth;
         currentHealth -= damage;
-        
+
         if (currentHealth <= 0f)
         {
             currentHealth = 0f;
             DestroyWheel();
         }
+
+        return Mathf.Clamp(before - currentHealth, 0f, damage);
     }
 
     private void DestroyWheel()
