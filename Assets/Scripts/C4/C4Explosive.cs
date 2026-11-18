@@ -15,6 +15,9 @@ namespace C4
         [Tooltip("Kekuatan dorong fisika ke Rigidbody (mobil/props).")]
         public float explosionForce = 1800f;
 
+        [Tooltip("Kemampuan ledakan menembus armor target (PEN blast). 0 = damage blast sangat kecil.")]
+        public float explosionPenetration = 28f;
+
         [Tooltip("Dorongan ke atas biar mobil salto dramatis ala Hollywood.")]
         public float upwardsModifier = 0.7f;
 
@@ -91,7 +94,7 @@ namespace C4
                 null,               // auto-detect kendaraan terdekat
                 explosionMask,
                 null,               // bukan self-damage prevention
-                0f,                 // penetration
+                explosionPenetration,
                 upwardsModifier);
 
             // 4. EVENT DETONASI (kamera shake, dll) — masih sempat baca posisi & radius

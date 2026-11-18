@@ -354,23 +354,21 @@ public class VehicleStatsManager : MonoBehaviour
     public void PersistAmmo()
     {
         if (gridSystem == null || !isGridFullyLoaded) return;
+
+        // G2: amunisi hanya disimpan di garasi (preview) untuk kendaraan player.
+        // Sisa amunisi setelah battle TIDAK boleh menimpa save loadout garasi
+        // (permadeath belum aktif; kerusakan battle biarkan tidak mengganggu save).
+        if (!isPreviewMode || !persistGridOnDestroy) return;
+
         GridSaveSystem.SaveGrid(gameObject.name, gridSystem);
     }
 
     private void OnDestroy()
     {
-        // Amunisi tersisa disimpan saat kendaraan hilang (keluar battle / pindah scene /
-        // mobil meledak). Ammo box yang hancur otomatis tidak ikut tersimpan.
-        //
-        // Preview garasi: SKIP — amunisi sudah tersimpan saat install/uninstall/refill,
-        // dan ammo tidak bisa berubah di garasi. Menghindari I/O file di frame transisi
-        // scene (lobby ↔ garasi).
-        if (isPreviewMode) return;
-
-        // Bot/dekorasi: baked grid JANGAN menimpa save player saat play exit / hancur.
-        // (Nama bot di scene bisa sama dengan nama mobil player → file Grid_<nama>.json ketimpa.)
-        if (!persistGridOnDestroy) return;
-
+        // G2: amunisi TIDAK lagi disimpan saat kendaraan hilang di battle.
+        // PersistAmmo() sekarang hanya menulis saat garasi (preview) kendaraan player
+        // (isPreviewMode && persistGridOnDestroy), jadi mobil meledak / transisi scene /
+        // bot hancur tidak menimpa save loadout garasi.
         PersistAmmo();
     }
 

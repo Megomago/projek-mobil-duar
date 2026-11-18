@@ -485,7 +485,11 @@ public class VehicleGridSystem : MonoBehaviour
             if (weaponTrigger != null)
                 weaponTrigger.RebuildWeaponHUDs();
 
-            GridSaveSystem.SaveGrid(gameObject.name, this);
+            // G2: hanya garasi (preview) kendaraan player yang boleh menimpa save.
+            // Modul hancur di battle TIDAK boleh menghapus loadout dari file save.
+            // (_statsManager null = grid standalone → pertahankan perilaku lama.)
+            if (_statsManager == null || (_statsManager.isPreviewMode && _statsManager.persistGridOnDestroy))
+                GridSaveSystem.SaveGrid(gameObject.name, this);
         }
     }
 

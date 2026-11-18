@@ -112,10 +112,34 @@ public class ModuleTemplate : ScriptableObject
     public int explosionRadius = 1;
     [Tooltip("Damage ledakan berantai")]
     public float explosionDamage = 100f;
+    [Tooltip("Kemampuan ledakan menembus armor target (PEN blast). 0 = damage blast sangat kecil.")]
+    public float explosionPenetration = 28f;
+    [Tooltip("Radius ledakan EFEKTIF dalam meter. Kalau <= 0, dihitung otomatis dari explosionRadius (satuan grid).")]
+    public float explosionRadiusMeters = 0f;
     [Tooltip("Prefab VFX ledakan saat modul ini meledak (WarFX atau kustom).")]
     public GameObject explosionVFXPrefab;
     [Tooltip("Hapus otomatis explosion VFX setelah X detik. 0 = tidak dihapus otomatis (atur durasi di prefab).")]
     public float explosionVFXDespawnTime = 0f;
     [Tooltip("Clip suara ledakan saat modul ini meledak.")]
     public AudioClip explosionSFX;
+
+    /// <summary>1 sel grid = 25 cm (konversi radius grid → meter, harus sama dengan GridZone.cellSize).</summary>
+    public const float MetersPerCell = 0.25f;
+
+    /// <summary>
+    /// Radius ledakan dalam METER untuk sistem damage (ExplosionManager butuh meter,
+    /// bukan sel grid). Prioritas: explosionRadiusMeters; kalau kosong (<= 0),
+    /// konversi dari radius grid: Max(explosionRadius * 0.25 m * 4, 1.5 m).
+    /// Modul aki (radius 1 sel) jadi 1.5 m — cukup untuk mengenai blok sebelahnya.
+    /// </summary>
+    public float ResolvedExplosionRadiusMeters
+    {
+        get
+        {
+            if (explosionRadiusMeters > 0f)
+                return explosionRadiusMeters;
+
+            return Mathf.Max(explosionRadius * MetersPerCell * 4f, 1.5f);
+        }
+    }
 }

@@ -71,6 +71,10 @@ public class VehicleCriticalPart : MonoBehaviour
     public bool volatileExplosive = false;
     public float explosionDamage = 200f;
     public float explosionRadius = 5f;
+    [Tooltip("Kekuatan dorong fisika ledakan ke Rigidbody sekitar (termasuk kendaraan sendiri).")]
+    public float explosionForce = 500f;
+    [Tooltip("Kemampuan ledakan menembus armor target (PEN blast).")]
+    public float explosionPenetration = 28f;
     public GameObject explosionVFXPrefab;
     [Tooltip("Hapus otomatis explosion VFX setelah X detik. 0 = tidak dihapus otomatis (atur durasi di prefab).")]
     public float explosionVFXDespawnTime = 0f;
@@ -162,10 +166,11 @@ public class VehicleCriticalPart : MonoBehaviour
         if (destroyedPrefab != null)
             SpawnEffectAttachedToVehicle(destroyedPrefab);
 
-        // Efek ledakan: main kalau VFX/SFX-nya di-assign. Sebelumnya digated flag
-        // volatileExplosive → VFX udah dipasang tapi gak pernah main kalau flag-nya
-        // lupa dicentang. Kehadiran VFX = niat memasang ledakan.
-        if (explosionVFXPrefab != null || explosionSFX != null)
+        // Efek ledakan: main kalau part ditandai eksplosif ATAU punya VFX/SFX ledakan.
+        // Kehadiran VFX/SFX = niat memasang ledakan, jadi tidak wajib centang flag.
+        bool shouldExplode = volatileExplosive || explosionVFXPrefab != null || explosionSFX != null;
+
+        if (shouldExplode)
         {
             #if UNITY_EDITOR
             Debug.Log($"[CriticalPart] {partName} MELEDAK!");
@@ -173,20 +178,33 @@ public class VehicleCriticalPart : MonoBehaviour
 
             if (explosionVFXPrefab != null)
             {
-                // Skala di-set sebelum di-parent supaya tetap jadi skala dunia.
-                float scale = Mathf.Max(explosionRadius * 0.15f, 0.5f);
-                GameObject vfx = SpawnEffectAttachedToVehicle(explosionVFXPrefab, Vector3.one * scale);
-                if (vfx != null && explosionVFXDespawnTime > 0f)
-                {
-                    if (ObjectPool.Instance != null)
-                        ObjectPool.Instance.Despawn(vfx, explosionVFXDespawnTime);
-                    else
-                        Destroy(vfx, explosionVFXDespawnTime);
-                }
+                // Helper terpusat: skala seragam + fallback despawn 5 detik
+                // (anti-bocor untuk VFX yang diambil dari ObjectPool).
+                ExplosionVFX.Spawn(
+                    explosionVFXPrefab,
+                    pos,
+                    Quaternion.identity,
+                    explosionRadius,
+                    explosionVFXDespawnTime);
             }
 
             if (explosionSFX != null)
                 AudioPool.PlayClipAtPoint(explosionSFX, pos, 1f, Random.Range(0.92f, 1.08f), 1f, 150f);
+
+            // ownerVehicle null → kendaraan sendiri tetap kena (part vital meledak
+            // merusak kendaraannya). sourceVehicle = kendaraan ini → bodi sendiri
+            // tidak memblokir garis blast. Aman re-entrant (masuk queue bila perlu).
+            ExplosionManager.Detonate(
+                pos,
+                explosionRadius,
+                explosionDamage,
+                explosionForce,
+                _statsManager,                  // targetVehicle: grid kendaraan sendiri
+                ExplosionManager.DefaultHitMask,
+                null,                           // ownerVehicle
+                explosionPenetration,
+                1f,
+                _statsManager);                 // sourceVehicle
         }
 
         // Nonaktifkan collider & object → stats di-recalculate tanpa part ini

@@ -77,6 +77,7 @@ public class VehicleModuleComponent : MonoBehaviour
 
     private void DestroyModule()
     {
+        if (isDestroyed) return;
         isDestroyed = true;
 
         var template = EffectiveTemplate;
@@ -86,40 +87,63 @@ public class VehicleModuleComponent : MonoBehaviour
         Debug.Log($"Modul {(template != null ? template.moduleName : gameObject.name)} HANCUR!");
         #endif
 
+        // Ledakan HARUS dipicu SEBELUM uninstall: saat Detonate jalan, modul ini
+        // masih terdaftar di grid sehingga propagasi damage & chain explosion
+        // punya konteks kendaraan yang benar.
         if (shouldExplode)
-        {
             Explode(template);
-        }
 
+        bool uninstalled = false;
         if (statsManager != null && placedModuleData != null)
         {
+            // UninstallModule juga menghancurkan spawnedPrefab (root modul ini).
+            // Kalau modul sudah tidak terdaftar (mis. di-uninstall ledakan lain),
+            // method itu no-op → jangan biarkan GameObject ini menggantung.
+            uninstalled = statsManager.installedModules.Contains(placedModuleData);
             statsManager.UninstallModule(placedModuleData);
         }
 
-        Destroy(gameObject);
+        // Guard anti-leak: modul standalone / sudah lepas dari grid tetap harus hilang.
+        if (!uninstalled)
+            Destroy(gameObject);
     }
 
     private void Explode(ModuleTemplate template)
     {
         Vector3 pos = transform.position;
+        float radiusMeters = template.ResolvedExplosionRadiusMeters;
 
-        if (template.explosionVFXPrefab != null && ObjectPool.Instance != null)
-        {
-            GameObject vfx = ObjectPool.Instance.Spawn(template.explosionVFXPrefab, pos, Quaternion.identity);
-            if (vfx != null)
-            {
-                float vfxScale = template.explosionRadius * 0.25f * 0.5f;
-                vfx.transform.localScale = Vector3.one * Mathf.Max(vfxScale, 0.5f);
-                if (template.explosionVFXDespawnTime > 0f)
-                    ObjectPool.Instance.Despawn(vfx, template.explosionVFXDespawnTime);
-            }
-        }
+        // VFX terpusat: skala seragam untuk semua ledakan + fallback despawn 5 detik
+        // supaya VFX dari ObjectPool tidak bocor saat explosionVFXDespawnTime = 0.
+        ExplosionVFX.Spawn(
+            template.explosionVFXPrefab,
+            pos,
+            Quaternion.identity,
+            radiusMeters,
+            template.explosionVFXDespawnTime);
 
         if (template.explosionSFX != null)
             AudioPool.PlayClipAtPoint(template.explosionSFX, pos, 1f, Random.Range(0.92f, 1.08f), 1f, 150f);
 
         #if UNITY_EDITOR
-        Debug.Log($"BOOM! {template.moduleName} MELEDAK dengan radius {template.explosionRadius}!");
+        Debug.Log($"BOOM! {template.moduleName} MELEDAK dengan radius {radiusMeters:F2} m!");
         #endif
+
+        // ownerVehicle null → kendaraan sendiri TETAP bisa kena damage (ledakan internal).
+        // sourceVehicle = statsManager → bodi sendiri tidak memblokir garis blast,
+        // tapi tidak men-skip damage ke kendaraan ini.
+        // maxForce 0 → modul tidak mendorong fisika (perilaku lama dipertahankan).
+        // Aman re-entrant: kalau dipanggil dari dalam loop ledakan, masuk queue.
+        ExplosionManager.Detonate(
+            pos,
+            radiusMeters,
+            template.explosionDamage,
+            0f,
+            statsManager,                       // targetVehicle: grid kendaraan sendiri
+            ExplosionManager.DefaultHitMask,
+            null,                               // ownerVehicle: bukan self-damage prevention
+            template.explosionPenetration,
+            1f,
+            statsManager);                      // sourceVehicle: occlusion exemption
     }
 }
