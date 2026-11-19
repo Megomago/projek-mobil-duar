@@ -70,6 +70,18 @@ namespace C4
 
             Vector3 blastPosition = transform.position;
 
+            // Matikan collider C4 sendiri SEBELUM blast. Prefab C4 punya belasan
+            // BoxCollider (layer Interactable) yang mengelilingi titik ledakan;
+            // tanpa ini Physics.Linecast di ExplosionManager bisa menganggap
+            // collider bom sebagai penghalang → splash ke mobil di bawahnya
+            // terblokir total (false occlusion). Aman: C4 di-Destroy di akhir.
+            Collider[] selfColliders = GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < selfColliders.Length; i++)
+            {
+                if (selfColliders[i] != null)
+                    selfColliders[i].enabled = false;
+            }
+
             // 1. SPAWN VFX LEDAKAN (Lepas dari parent C4)
             if (explosionVfxPrefab != null)
             {
