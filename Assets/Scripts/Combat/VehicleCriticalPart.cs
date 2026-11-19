@@ -164,7 +164,7 @@ public class VehicleCriticalPart : MonoBehaviour
         // Spawn destroyed prefab (api/kobaran). Di-parent ke root kendaraan supaya
         // efek ikut bergeser bersama bangkai, bukan tertinggal di titik hancur.
         if (destroyedPrefab != null)
-            SpawnEffectAttachedToVehicle(destroyedPrefab);
+            SpawnDestroyedEffect(destroyedPrefab);
 
         // Efek ledakan: main kalau part ditandai eksplosif ATAU punya VFX/SFX ledakan.
         // Kehadiran VFX/SFX = niat memasang ledakan, jadi tidak wajib centang flag.
@@ -218,25 +218,21 @@ public class VehicleCriticalPart : MonoBehaviour
     }
 
     /// <summary>
-    /// Spawn VFX lalu tempelkan ke root kendaraan supaya ikut bergerak bersama bangkai.
-    /// Tanpa ini api/asap tertinggal di titik hancur saat mobil bergeser.
+    /// Spawn efek permanen (api/kobaran) lalu tempelkan ke root kendaraan supaya
+    /// ikut bergerak bersama bangkai. Tanpa ini api/asap tertinggal di titik hancur
+    /// saat mobil bergeser.
     ///
-    /// Sengaja tidak di-parent ke part ini karena part di-SetActive(false) di akhir
-    /// OnDestroyed — kalau di-parent ke sini, VFX-nya langsung ikut mati.
+    /// Sengaja Instantiate biasa (BUKAN ObjectPool): efek ini hidup selama bangkai
+    /// ada dan tidak pernah di-despawn, jadi kalau dipinjam dari pool slot-nya
+    /// hilang permanen. Juga tidak di-parent ke part ini karena part di-SetActive(false)
+    /// di akhir OnDestroyed — kalau di-parent ke sini, efeknya langsung ikut mati.
     /// </summary>
-    private GameObject SpawnEffectAttachedToVehicle(GameObject prefab, Vector3? worldScale = null)
+    private GameObject SpawnDestroyedEffect(GameObject prefab)
     {
         if (prefab == null) return null;
 
-        GameObject fx = ObjectPool.Instance != null
-            ? ObjectPool.Instance.Spawn(prefab, transform.position, Quaternion.identity)
-            : Instantiate(prefab, transform.position, Quaternion.identity);
-
+        GameObject fx = Instantiate(prefab, transform.position, Quaternion.identity);
         if (fx == null) return null;
-
-        // Set skala selagi belum di-parent → localScale == worldScale.
-        if (worldScale.HasValue)
-            fx.transform.localScale = worldScale.Value;
 
         // Root kendaraan. Fallback: root hierarchy (kalau part standalone).
         Transform anchor = _statsManager != null ? _statsManager.transform : transform.root;

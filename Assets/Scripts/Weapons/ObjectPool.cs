@@ -26,6 +26,15 @@ namespace Weapons
         private readonly Dictionary<GameObject, CachedRefs> _refsCache = new Dictionary<GameObject, CachedRefs>();
         private readonly List<GameObject> _deadKeys = new List<GameObject>();
 
+        // Skala awal tiap prefab. VFX ledakan men-scale instance-nya sesuai radius;
+        // tanpa reset, skala raksasa itu terbawa ke pemakaian berikutnya dari pool.
+        private readonly Dictionary<GameObject, Vector3> _initialScaleByPrefab = new Dictionary<GameObject, Vector3>();
+
+        // Objek yang SUDAH berada di dalam queue pool. Penanda "jangan enqueue dua kali"
+        // ini menggantikan cek activeSelf: objek yang dimatikan script lain tetap harus
+        // bisa dikembalikan, kalau tidak pool menyusut dan alloc ulang terus.
+        private readonly HashSet<GameObject> _pooled = new HashSet<GameObject>();
+
         private struct DelayedDespawnData
         {
             public GameObject Obj;
@@ -81,6 +90,10 @@ namespace Weapons
             }
             for (int i = 0; i < _deadKeys.Count; i++)
                 instanceToPrefabMap.Remove(_deadKeys[i]);
+
+            // Buang penanda pool untuk objek yang sudah di-destroy (mis. prefab
+            // di-unload saat ganti scene) supaya HashSet tidak menumpuk referensi mati.
+            _pooled.RemoveWhere(obj => obj == null);
         }
 
         /// <summary>
@@ -95,10 +108,8 @@ namespace Weapons
             foreach (var pair in instanceToPrefabMap)
             {
                 GameObject obj = pair.Key;
-                if (obj != null && obj.activeSelf)
-                {
+                if (obj != null && !_pooled.Contains(obj))
                     Despawn(obj);
-                }
             }
         }
 
@@ -117,8 +128,23 @@ namespace Weapons
                 GameObject obj = Instantiate(prefab, transform);
                 obj.SetActive(false);
                 instanceToPrefabMap[obj] = prefab;
+                _pooled.Add(obj);
                 queue.Enqueue(obj);
             }
+        }
+
+        /// <summary>
+        /// Skala asli prefab (dibaca dari asset, bukan dari instance yang mungkin
+        /// sudah di-scale). Dipakai untuk reset skala saat Spawn &amp; Despawn.
+        /// </summary>
+        private Vector3 GetInitialScale(GameObject prefab)
+        {
+            if (_initialScaleByPrefab.TryGetValue(prefab, out Vector3 scale))
+                return scale;
+
+            scale = prefab.transform.localScale;
+            _initialScaleByPrefab[prefab] = scale;
+            return scale;
         }
 
         /// <summary>
@@ -134,22 +160,33 @@ namespace Weapons
         {
             if (prefab == null) return null;
 
-            if (!poolDictionary.ContainsKey(prefab))
+            if (!poolDictionary.TryGetValue(prefab, out Queue<GameObject> queue))
             {
-                poolDictionary[prefab] = new Queue<GameObject>();
+                queue = new Queue<GameObject>();
+                poolDictionary[prefab] = queue;
                 // Cold start: langsung warmup beberapa objek sekaligus (satu kali alloc),
                 // supaya tembakan berikutnya tidak Instantiate per-tembakan.
                 Warmup(prefab, lazyWarmupCount);
             }
 
-            GameObject objectToSpawn;
+            GameObject objectToSpawn = null;
 
-            if (poolDictionary[prefab].Count > 0)
+            // Ambil instance valid dari queue; lewati referensi yang sudah di-destroy.
+            while (queue.Count > 0 && objectToSpawn == null)
             {
-                objectToSpawn = poolDictionary[prefab].Dequeue();
+                GameObject candidate = queue.Dequeue();
+                _pooled.Remove(candidate);
+                if (candidate == null) continue;
+
+                objectToSpawn = candidate;
+            }
+
+            if (objectToSpawn != null)
+            {
                 objectToSpawn.transform.SetParent(null);
                 objectToSpawn.transform.position = position;
                 objectToSpawn.transform.rotation = rotation;
+                objectToSpawn.transform.localScale = GetInitialScale(prefab);
                 objectToSpawn.SetActive(true);
             }
             else
@@ -169,8 +206,10 @@ namespace Weapons
         {
             if (obj == null) return;
 
-            // Mencegah duplicate enqueue jika object sudah despawn/inactive
-            if (!obj.activeSelf) return;
+            // Sudah berada di pool → jangan enqueue dua kali. Pakai _pooled, BUKAN
+            // activeSelf: objek yang dimatikan script lain tetap harus bisa kembali
+            // ke pool (kalau tidak, pool menyusut dan Spawn terus Instantiate baru).
+            if (_pooled.Contains(obj)) return;
 
             // Bersihkan sisa partikel & trail agar tidak 'flash' saat dipake ulang.
             // Komponen di-cache sekali per instance supaya tidak alloc tiap despawn.
@@ -204,15 +243,20 @@ namespace Weapons
                 rb.angularVelocity = Vector3.zero;
             }
 
+            instanceToPrefabMap.TryGetValue(obj, out GameObject prefab);
+
+            // Reset skala ke skala prefab supaya VFX yang di-scale besar tidak
+            // "membesar permanen" saat dipakai ulang.
+            if (prefab != null)
+                obj.transform.localScale = GetInitialScale(prefab);
+
             obj.SetActive(false);
             obj.transform.SetParent(transform); // Tarik kembali ke Object Pool agar aman dari Destroy parent
 
-            if (instanceToPrefabMap.TryGetValue(obj, out GameObject prefab))
+            if (prefab != null && poolDictionary.TryGetValue(prefab, out Queue<GameObject> queue))
             {
-                if (poolDictionary.ContainsKey(prefab))
-                {
-                    poolDictionary[prefab].Enqueue(obj);
-                }
+                _pooled.Add(obj);
+                queue.Enqueue(obj);
             }
             else
             {
@@ -226,6 +270,14 @@ namespace Weapons
         /// </summary>
         public void Despawn(GameObject obj, float delay)
         {
+            if (obj == null) return;
+
+            if (delay <= 0f)
+            {
+                Despawn(obj);
+                return;
+            }
+
             if (gameObject.activeInHierarchy)
             {
                 delayedDespawns.Add(new DelayedDespawnData { Obj = obj, DespawnTime = Time.time + delay });
@@ -242,7 +294,11 @@ namespace Weapons
             {
                 if (Time.time >= delayedDespawns[i].DespawnTime)
                 {
-                    Despawn(delayedDespawns[i].Obj);
+                    // Jangan sentuh objek yang sudah kembali ke pool lebih awal
+                    // (mis. DespawnAll saat pindah scene).
+                    if (!_pooled.Contains(delayedDespawns[i].Obj))
+                        Despawn(delayedDespawns[i].Obj);
+
                     delayedDespawns.RemoveAt(i);
                 }
             }

@@ -306,7 +306,7 @@ public static class ExplosionManager
                 continue;
 
             float actualDamage = CalculateExplosionDamage(rawDamage, mod.moduleTemplate.armor, e.penetration);
-            float applied = ApplyModuleDamage(mod, actualDamage, out bool destroyed);
+            float applied = ApplyModuleDamage(mod, mgr, actualDamage, out bool destroyed);
             RegisterDamage(ref result, mgr, applied, destroyed);
         }
     }
@@ -354,7 +354,8 @@ public static class ExplosionManager
         return closest;
     }
 
-    private static float ApplyModuleDamage(PlacedModule mod, float damage, out bool destroyed)
+    private static float ApplyModuleDamage(
+        PlacedModule mod, VehicleStatsManager mgr, float damage, out bool destroyed)
     {
         destroyed = false;
         if (mod == null || damage <= 0f) return 0f;
@@ -372,8 +373,38 @@ public static class ExplosionManager
         }
 
         float before = mod.currentHealth;
-        mod.currentHealth = Mathf.Max(0f, mod.currentHealth - damage);
+        mod.currentHealth = Mathf.Max(0f, before - damage);
         destroyed = before > 0f && mod.currentHealth <= 0f;
+
+        // Modul tanpa VehicleModuleComponent: samakan perilaku dengan jalur komponen
+        // (modul volatile meledak lalu lepas dari grid) supaya tidak jadi "zombie"
+        // HP 0 yang tetap menempel dan tidak pernah meledak.
+        if (destroyed)
+        {
+            if (mod.moduleTemplate != null && mod.moduleTemplate.volatileExplosive)
+            {
+                Vector3 pos = mod.spawnedPrefab != null
+                    ? mod.spawnedPrefab.transform.position
+                    : mgr != null ? mgr.transform.position : Vector3.zero;
+
+                // Re-entrant → otomatis masuk queue, aman dipanggil dari dalam loop.
+                Detonate(
+                    pos,
+                    mod.moduleTemplate.ResolvedExplosionRadiusMeters,
+                    mod.moduleTemplate.explosionDamage,
+                    0f,
+                    mgr,
+                    DefaultHitMask,
+                    null,
+                    mod.moduleTemplate.explosionPenetration,
+                    1f,
+                    mgr);
+            }
+
+            if (mgr != null)
+                mgr.UninstallModule(mod);
+        }
+
         return Mathf.Clamp(before - mod.currentHealth, 0f, damage);
     }
 
@@ -425,7 +456,7 @@ public static class ExplosionManager
                 if (placedMod != null && placedMod.moduleTemplate != null && _damagedModulesCache.Add(placedMod))
                 {
                     float modDamage = CalculateExplosionDamage(rawDamage, placedMod.moduleTemplate.armor, e.penetration);
-                    float applied = ApplyModuleDamage(placedMod, modDamage, out bool destroyed);
+                    float applied = ApplyModuleDamage(placedMod, colVehicle, modDamage, out bool destroyed);
                     RegisterDamage(ref result, colVehicle, applied, destroyed);
                 }
                 continue;
