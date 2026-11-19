@@ -27,18 +27,24 @@ public static class ExplosionVFX
     }
 
     /// <summary>
-    /// Spawn VFX ledakan di world space (tidak di-parent) dan jadwalkan despawn.
+    /// Spawn VFX ledakan dan jadwalkan despawn. Default world space (tidak di-parent),
+    /// tapi bisa ditempel ke kendaraan lewat <paramref name="followParent"/>.
     /// Otomatis pakai ObjectPool bila tersedia, atau Instantiate + Destroy.
     /// </summary>
     /// <param name="despawnTime">0 atau negatif → pakai FallbackDespawnTime.</param>
     /// <param name="scaleToRadius">False untuk impact VFX yang tidak boleh di-rescale.</param>
+    /// <param name="followParent">
+    /// Opsional. Kalau diisi (mis. root kendaraan), VFX ikut bergerak bersama parent
+    /// sehingga tidak menggantung di udara saat bodi mobil terlempar oleh force ledakan.
+    /// </param>
     public static GameObject Spawn(
         GameObject prefab,
         Vector3 position,
         Quaternion rotation,
         float radiusMeters,
         float despawnTime = 0f,
-        bool scaleToRadius = true)
+        bool scaleToRadius = true,
+        Transform followParent = null)
     {
         if (prefab == null) return null;
 
@@ -48,11 +54,16 @@ public static class ExplosionVFX
 
         if (fx == null) return null;
 
-        // VFX sekali-pakai selalu di world space.
+        // Default: world space supaya VFX tidak ikut hancur bersama parent.
         fx.transform.SetParent(null, true);
 
         if (scaleToRadius)
             fx.transform.localScale = Vector3.one * ScaleForRadius(radiusMeters);
+
+        // worldPositionStays = true → posisi/rotasi/skala dunia tetap saat di-parent,
+        // jadi skala hasil ScaleForRadius di atas tidak berubah.
+        if (followParent != null)
+            fx.transform.SetParent(followParent, true);
 
         float lifetime = despawnTime > 0f ? despawnTime : FallbackDespawnTime;
 

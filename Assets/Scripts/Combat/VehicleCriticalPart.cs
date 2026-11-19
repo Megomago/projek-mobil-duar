@@ -178,6 +178,14 @@ public class VehicleCriticalPart : MonoBehaviour
 
             if (explosionVFXPrefab != null)
             {
+                // Ikuti root kendaraan: mobil bisa terlempar jauh oleh force ledakan
+                // (mis. C4 besar), jadi VFX harus bergerak bersama bodi — kalau
+                // world-space, ledakannya kelihatan menggantung di udara.
+                // Jangan parent ke part ini: part di-SetActive(false) setelah blok ini.
+                Transform anchor = _statsManager != null ? _statsManager.transform : transform.root;
+                if (anchor == null || anchor == transform)
+                    anchor = transform.parent;
+
                 // Helper terpusat: skala seragam + fallback despawn 5 detik
                 // (anti-bocor untuk VFX yang diambil dari ObjectPool).
                 ExplosionVFX.Spawn(
@@ -185,7 +193,9 @@ public class VehicleCriticalPart : MonoBehaviour
                     pos,
                     Quaternion.identity,
                     explosionRadius,
-                    explosionVFXDespawnTime);
+                    explosionVFXDespawnTime,
+                    scaleToRadius: true,
+                    followParent: anchor);
             }
 
             if (explosionSFX != null)
