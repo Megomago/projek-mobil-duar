@@ -70,6 +70,13 @@ namespace C4
 
             Vector3 blastPosition = transform.position;
 
+            // C4 di-parent ke Rigidbody sasaran (lihat C4Planter.Place), jadi kalau
+            // ditempel di mobil, cari kendaraannya. Ini dipakai sebagai sourceVehicle:
+            // bodi mobil asal TIDAK boleh dianggap penghalang untuk ledakannya sendiri.
+            // Tanpa ini, Linecast dari permukaan bodi ke mobil lain selalu memotong
+            // bodi kendaraan asal → mobil sekitar cuma terdorong force, damage 0.
+            VehicleStatsManager sourceVehicle = GetComponentInParent<VehicleStatsManager>();
+
             // Matikan collider C4 sendiri SEBELUM blast. Prefab C4 punya belasan
             // BoxCollider (layer Interactable) yang mengelilingi titik ledakan;
             // tanpa ini Physics.Linecast di ExplosionManager bisa menganggap
@@ -103,11 +110,12 @@ namespace C4
                 explosionRadius,
                 maxDamage,
                 explosionForce,
-                null,               // auto-detect kendaraan terdekat
+                sourceVehicle,      // targetVehicle: kendaraan tempat C4 menempel (null → auto)
                 explosionMask,
                 null,               // bukan self-damage prevention
                 explosionPenetration,
-                upwardsModifier);
+                upwardsModifier,
+                sourceVehicle);     // sourceVehicle: bodi sendiri tidak memblokir splash
 
             // 4. EVENT DETONASI (kamera shake, dll) — masih sempat baca posisi & radius
             OnDetonated?.Invoke(this);

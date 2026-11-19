@@ -22,7 +22,10 @@ public struct ExplosionResult
 public static class ExplosionManager
 {
     // ── Konstanta ────────────────────────────────────────────────────────────
-    private const int MaxOverlapColliders = 256;
+    // Buffer overlap harus muat semua collider dalam radius C4 (35 m) yang bisa
+    // berisi beberapa kendaraan (masing-masing puluhan collider) + props. Kalau
+    // penuh, sebagian target (mis. modul mobil kedua) tidak pernah ikut diproses.
+    private const int MaxOverlapColliders = 512;
     private const int MaxChainExplosions = 64;
     private const int MaxQueuedExplosions = 256;
 
@@ -53,6 +56,10 @@ public static class ExplosionManager
     private static readonly List<PlacedModule> _tempSnapshot = new List<PlacedModule>();
     private static readonly List<Collider> _tempColliders = new List<Collider>();
     private static readonly HashSet<PlacedModule> _damagedModulesCache = new HashSet<PlacedModule>();
+    // Dedupe lapis kedua: satu modul bisa punya beberapa collider, dan jalur grid
+    // (installedModules) maupun jalur world (HitboxProxy) bisa menunjuk komponen
+    // yang sama. Tanpa ini damage bisa dihitung dua kali.
+    private static readonly HashSet<VehicleModuleComponent> _damagedModuleComponents = new HashSet<VehicleModuleComponent>();
     private static readonly HashSet<WheelHealth> _damagedWheels = new HashSet<WheelHealth>();
     private static readonly HashSet<VehicleCriticalPart> _damagedCriticalParts = new HashSet<VehicleCriticalPart>();
     private static readonly HashSet<SimpleTarget> _damagedSimpleTargets = new HashSet<SimpleTarget>();
@@ -363,14 +370,11 @@ public static class ExplosionManager
         VehicleModuleComponent comp = mod.spawnedPrefab != null
             ? mod.spawnedPrefab.GetComponent<VehicleModuleComponent>()
             : null;
+        if (comp == null && mod.spawnedPrefab != null)
+            comp = mod.spawnedPrefab.GetComponentInChildren<VehicleModuleComponent>(true);
 
         if (comp != null)
-        {
-            bool wasDestroyed = comp.isDestroyed;
-            float applied = comp.TakeDamage(damage);
-            destroyed = !wasDestroyed && comp.isDestroyed;
-            return applied;
-        }
+            return ApplyModuleComponentDamage(comp, damage, out destroyed);
 
         float before = mod.currentHealth;
         mod.currentHealth = Mathf.Max(0f, before - damage);
@@ -406,6 +410,24 @@ public static class ExplosionManager
         }
 
         return Mathf.Clamp(before - mod.currentHealth, 0f, damage);
+    }
+
+    /// <summary>
+    /// Damage langsung ke komponen modul (dipakai jalur grid maupun fallback world).
+    /// Dedupe per komponen supaya modul multi-collider / yang tersentuh dua jalur
+    /// tidak menerima damage dobel dalam satu ledakan.
+    /// </summary>
+    private static float ApplyModuleComponentDamage(
+        VehicleModuleComponent comp, float damage, out bool destroyed)
+    {
+        destroyed = false;
+        if (comp == null || damage <= 0f) return 0f;
+        if (!_damagedModuleComponents.Add(comp)) return 0f;
+
+        bool wasDestroyed = comp.isDestroyed;
+        float applied = comp.TakeDamage(damage);
+        destroyed = !wasDestroyed && comp.isDestroyed;
+        return applied;
     }
 
     // ── World pass ───────────────────────────────────────────────────────────
@@ -459,6 +481,31 @@ public static class ExplosionManager
                     float applied = ApplyModuleDamage(placedMod, colVehicle, modDamage, out bool destroyed);
                     RegisterDamage(ref result, colVehicle, applied, destroyed);
                 }
+                continue;
+            }
+
+            // Fallback: modul yang tidak terdaftar di moduleColliderMap (mis. prefab
+            // "baked" yang map-nya belum terbangun, atau modul di luar grid) tetap
+            // harus bisa kena blast. Tanpa ini modul diam-diam kebal ledakan —
+            // mobil hanya terdorong force, tetapi tidak menerima damage.
+            VehicleModuleComponent moduleComp = proxy != null
+                ? proxy.moduleComponent
+                : col.GetComponentInParent<VehicleModuleComponent>();
+
+            if (moduleComp != null)
+            {
+                PlacedModule modData = moduleComp.placedModuleData;
+                ModuleTemplate modTpl = modData != null && modData.moduleTemplate != null
+                    ? modData.moduleTemplate
+                    : moduleComp.moduleTemplate;
+
+                if (modTpl != null)
+                {
+                    float modDamage = CalculateExplosionDamage(rawDamage, modTpl.armor, e.penetration);
+                    float applied = ApplyModuleComponentDamage(moduleComp, modDamage, out bool destroyed);
+                    RegisterDamage(ref result, colVehicle, applied, destroyed);
+                }
+
                 continue;
             }
 
@@ -657,6 +704,7 @@ public static class ExplosionManager
     private static void ClearDamageCaches()
     {
         _damagedModulesCache.Clear();
+        _damagedModuleComponents.Clear();
         _damagedWheels.Clear();
         _damagedCriticalParts.Clear();
         _damagedSimpleTargets.Clear();

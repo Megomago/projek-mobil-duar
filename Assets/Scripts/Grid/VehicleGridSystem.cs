@@ -149,10 +149,66 @@ public class VehicleGridSystem : MonoBehaviour
         {
             RebuildColliderMapFromHierarchy();
         }
+        else
+        {
+            // Prefab "baked" menyimpan installedModules langsung di asset, tetapi
+            // moduleColliderMap (Dictionary) TIDAK ikut terserialisasi. Tanpa
+            // registrasi ulang, ledakan dari kendaraan LAIN tidak menemukan modul
+            // di kendaraan ini: mobil hanya terdorong force, damage modul = 0.
+            RebindInstalledModules();
+        }
 
         // Modul internal yang sudah terdaftar di list (mis. baked prefab) tetap
         // harus disembunyikan sampai X-ray aktif.
         RegisterInternalModules();
+    }
+
+    /// <summary>
+    /// Bangun ulang data modul hasil bake: satukan instance PlacedModule antara
+    /// grid dan komponen, lalu daftarkan semua collider ke moduleColliderMap.
+    ///
+    /// Kenapa perlu: moduleColliderMap adalah Dictionary runtime yang selalu kosong
+    /// saat prefab di-instantiate. Prefab kendaraan boleh menyimpan installedModules
+    /// di asset, jadi tanpa langkah ini:
+    /// - lookup collider -> modul selalu miss (modul kebal ledakan kendaraan lain),
+    /// - komponen memegang salinan PlacedModule sendiri (damage tidak tercatat di
+    ///   grid dan UninstallModule tidak pernah jalan saat modul hancur).
+    /// </summary>
+    public void RebindInstalledModules()
+    {
+        if (installedModules == null) return;
+
+        for (int i = 0; i < installedModules.Count; i++)
+        {
+            PlacedModule pm = installedModules[i];
+            if (pm == null || pm.moduleTemplate == null || pm.spawnedPrefab == null) continue;
+
+            VehicleModuleComponent modComp = pm.spawnedPrefab.GetComponent<VehicleModuleComponent>();
+            if (modComp == null)
+                modComp = pm.spawnedPrefab.GetComponentInChildren<VehicleModuleComponent>(true);
+
+            // Satu instance PlacedModule untuk grid & komponen.
+            if (modComp != null)
+                modComp.Initialize(pm, _statsManager);
+
+            Collider[] cols = pm.spawnedPrefab.GetComponentsInChildren<Collider>(true);
+            for (int c = 0; c < cols.Length; c++)
+            {
+                Collider col = cols[c];
+                if (col == null) continue;
+
+                moduleColliderMap[col] = pm;
+
+                HitboxProxy proxy = col.gameObject.GetComponent<HitboxProxy>();
+                if (proxy == null)
+                    proxy = col.gameObject.AddComponent<HitboxProxy>();
+                proxy.moduleComponent = modComp;
+                proxy.statsManager = _statsManager;
+            }
+        }
+
+        if (_statsManager != null)
+            _statsManager.MarkStatsDirty();
     }
 
     /// <summary>
