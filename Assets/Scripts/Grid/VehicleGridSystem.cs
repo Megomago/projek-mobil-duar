@@ -45,6 +45,11 @@ public class PlacedModule
     [HideInInspector]
     public float currentAmmoPoint;
 
+    [Tooltip("True = nilai currentAmmoPoint berasal dari file save (termasuk 0 = kosong). " +
+             "Jangan di-refill otomatis saat Start.")]
+    [HideInInspector]
+    public bool ammoLoadedFromSave;
+
     public PlacedModule(ModuleTemplate template, string zone, Vector2Int position, int angle)
     {
         moduleTemplate = template;

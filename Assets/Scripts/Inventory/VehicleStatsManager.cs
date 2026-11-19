@@ -198,7 +198,11 @@ public class VehicleStatsManager : MonoBehaviour
         {
             foreach (var mod in gridSystem.installedModules)
             {
-                if (mod.moduleTemplate != null && mod.moduleTemplate.ammoPoint > 0 && mod.currentAmmoPoint <= 0f)
+                if (mod == null || mod.moduleTemplate == null) continue;
+                // Modul hasil load save sudah membawa nilai ammo aslinya (termasuk 0
+                // = kotak benar-benar kosong). Jangan di-refill.
+                if (mod.ammoLoadedFromSave) continue;
+                if (mod.moduleTemplate.ammoPoint > 0 && mod.currentAmmoPoint <= 0f)
                     mod.currentAmmoPoint = mod.moduleTemplate.ammoPoint;
             }
         }

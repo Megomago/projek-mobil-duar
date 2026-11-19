@@ -171,6 +171,10 @@ public class InventoryDragDropManager : MonoBehaviour
     private Vector2Int _movePos;
     private int _moveAngle;
     private VehicleStatsManager _moveManager;
+    // Snapshot kondisi modul sebelum di-uninstall — dipulihkan setelah install ulang
+    // supaya pindah posisi tidak mengisi ulang ammo / menghapus damage modul.
+    private float _moveAmmo;
+    private float _moveHealth;
 
     private void Awake()
     {
@@ -379,13 +383,22 @@ public class InventoryDragDropManager : MonoBehaviour
         if (_isDragging) return;
         if (module == null || module.moduleTemplate == null || statsManager == null) return;
 
-        // Backup posisi semula sebelum di-uninstall
+        // Backup posisi + kondisi modul semula sebelum di-uninstall
         _isMoveMode = true;
         _moveTemplate = module.moduleTemplate;
         _moveZone = module.zoneName;
         _movePos = module.gridPosition;
         _moveAngle = ((module.rotationAngle % 360) + 360) % 360;
         _moveManager = statsManager;
+
+        // Ammo & HP harus ikut pindah. Tanpa ini, install ulang membuat PlacedModule
+        // baru dengan ammo penuh + HP penuh (exploit isi ulang & damage hilang).
+        _moveAmmo = module.currentAmmoPoint;
+        VehicleModuleComponent liveComp = module.spawnedPrefab != null
+            ? module.spawnedPrefab.GetComponentInChildren<VehicleModuleComponent>(true)
+            : null;
+        float liveHealth = liveComp != null ? liveComp.currentHealth : module.currentHealth;
+        _moveHealth = (liveHealth > 0f) ? liveHealth : module.moduleTemplate.maxHealth;
 
         statsManager.UninstallModule(module);
 
@@ -402,13 +415,41 @@ public class InventoryDragDropManager : MonoBehaviour
         _lastCheckAngle = -1; // paksa re-check area
     }
 
+    /// <summary>
+    /// Kembalikan ammo + HP modul yang sedang dipindah ke PlacedModule hasil install ulang.
+    /// Dipanggil SEBELUM SaveGrid supaya nilai yang tersimpan ikut benar.
+    /// </summary>
+    private void ApplyMoveBackupState(PlacedModule mod)
+    {
+        if (mod == null || mod.moduleTemplate == null) return;
+
+        mod.currentAmmoPoint = _moveAmmo;
+
+        if (_moveHealth > 0f)
+        {
+            mod.currentHealth = _moveHealth;
+
+            VehicleModuleComponent comp = mod.spawnedPrefab != null
+                ? mod.spawnedPrefab.GetComponentInChildren<VehicleModuleComponent>(true)
+                : null;
+            if (comp != null)
+            {
+                comp.currentHealth = _moveHealth;
+                comp.isDestroyed = false;
+            }
+        }
+    }
+
     private PlacedModule RestoreMoveBackup()
     {
         if (!_isMoveMode || _moveTemplate == null || _moveManager == null) return null;
         // Restore = kembali ke posisi SEMULA, bukan masuk baru → bypass gate internal
         PlacedModule restored = _moveManager.InstallModule(_moveTemplate, _moveZone, _movePos, _moveAngle, true);
         if (restored != null)
+        {
+            ApplyMoveBackupState(restored);
             GridSaveSystem.SaveGrid(_moveManager.gameObject.name, _moveManager.gridSystem);
+        }
         return restored;
     }
 
@@ -652,6 +693,8 @@ public class InventoryDragDropManager : MonoBehaviour
 
                 if (installedMod != null)
                 {
+                    if (wasMove) ApplyMoveBackupState(installedMod);
+
                     string vehicleName = _targetStatsManager.gameObject.name;
                     GridSaveSystem.SaveGrid(vehicleName, _targetStatsManager.gridSystem);
                     result = installedMod;
@@ -995,6 +1038,8 @@ public class InventoryDragDropManager : MonoBehaviour
         _moveTemplate = null;
         _moveManager = null;
         _moveZone = null;
+        _moveAmmo = 0f;
+        _moveHealth = 0f;
 
         _canPlace = false;
         _lastValidGridPos = new Vector2Int(-1, -1);

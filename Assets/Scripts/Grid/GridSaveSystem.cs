@@ -125,6 +125,9 @@ public static class GridSaveSystem
         if (placed == null) return;
 
         placed.currentAmmoPoint = Mathf.Max(0f, saved.ammoLeft);
+        // Tandai: nilai ini (termasuk 0) berasal dari save dan HARUS dipertahankan.
+        // Start() di VehicleStatsManager tidak boleh mengisinya ulang jadi penuh.
+        placed.ammoLoadedFromSave = true;
     }
 
     // --- LOAD (async — spread across frames) ---
@@ -163,21 +166,26 @@ public static class GridSaveSystem
             ModuleTemplate template = moduleDatabase.GetModuleByUID(saved.moduleUid);
             if (template == null)
                 template = moduleDatabase.GetModuleByName(saved.moduleName);
+
             if (template == null)
             {
                 Debug.LogWarning($"[GridSaveSystem] ModuleTemplate '{saved.moduleName}' tidak ditemukan di database! Dilewati.");
-                continue;
             }
-
-            Vector2Int pos = new Vector2Int(saved.gridX, saved.gridY);
-            // Load = grandfather: aturan internal tidak boleh menggugurkan modul lama
-            PlacedModule newModule = gridSystem.InstallModule(template, saved.zoneName, pos, saved.rotationAngle, true);
-            if (newModule != null)
+            else
             {
-                loaded++;
-                ApplyAmmoToModule(newModule, saved, layout.version);
+                Vector2Int pos = new Vector2Int(saved.gridX, saved.gridY);
+                // Load = grandfather: aturan internal tidak boleh menggugurkan modul lama
+                PlacedModule newModule = gridSystem.InstallModule(template, saved.zoneName, pos, saved.rotationAngle, true);
+                if (newModule != null)
+                {
+                    loaded++;
+                    ApplyAmmoToModule(newModule, saved, layout.version);
+                }
             }
 
+            // Progress WAJIB naik walau modul dilewati. Kalau tidak, satu template
+            // yang hilang bikin counter tidak pernah == total → isGridFullyLoaded
+            // tidak pernah true (UI modul tidak init + PersistAmmo mati).
             counter++;
             onProgress?.Invoke(counter, total);
 
