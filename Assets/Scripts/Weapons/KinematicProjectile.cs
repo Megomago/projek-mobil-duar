@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Weapons
@@ -59,7 +58,6 @@ namespace Weapons
         private float EffectivePen => _pen;
 
         private static readonly RaycastHit[] _raycastHitsBuffer = new RaycastHit[16];
-        private static readonly List<PlacedModule> _chainVictims = new List<PlacedModule>();
 
         // Material cross debug hit — ZTest Always biar tembus bodi. Cross crit (orange)
         // sering spawn di DALAM mesin yang ketutup panel bodi; material depth-tested
@@ -158,7 +156,15 @@ namespace Weapons
             float distanceToNext = directionToNext.magnitude;
 
             // 4. Lakukan Raycast dari posisi saat ini ke posisi berikutnya menggunakan RaycastNonAlloc agar zero GC allocation
-            int hitCount = Physics.RaycastNonAlloc(_currentPosition, directionToNext.normalized, _raycastHitsBuffer, distanceToNext, hitMask);
+            // QueryTriggerInteraction.Collide eksplisit: modul grid & roda dipaksa trigger
+            // oleh VehicleGridSystem, jadi projectile WAJIB tetap mendeteksinya.
+            int hitCount = Physics.RaycastNonAlloc(
+                _currentPosition,
+                directionToNext.normalized,
+                _raycastHitsBuffer,
+                distanceToNext,
+                hitMask,
+                QueryTriggerInteraction.Collide);
             
             RaycastHit closestHit = default;
             bool foundHit = false;
@@ -228,50 +234,69 @@ namespace Weapons
             // Explosive ammo: bypass kinetic damage pipeline, langsung detonate
             if (_isExplosive)
             {
-                ExplosionManager.Detonate(hit.point, _explosiveRadius, _explosiveDamage, _explosiveForce, statsMgr, hitMask, _ownerStatsManager, _pen);
+                // Offset kecil keluar dari permukaan: blast yang lahir TEPAT di titik
+                // kontak bisa langsung "tertutup" collider yang ditembak (jarak 0),
+                // sehingga splash ke target lain ikut terblokir.
+                Vector3 blastPoint = hit.point + hit.normal * 0.05f;
 
-                // Feedback HUD untuk ammo explosive
-                if (HitFeedbackHUD.IsPlayerShooter(_ownerStatsManager))
+                ExplosionResult blast = ExplosionManager.Detonate(
+                    blastPoint,
+                    _explosiveRadius,
+                    _explosiveDamage,
+                    _explosiveForce,
+                    statsMgr,
+                    hitMask,
+                    _ownerStatsManager,
+                    _pen);
+
+                // Feedback HUD pakai hasil efektif, BUKAN damage mentah.
+                // Kalau semua target terhalang / termitigasi penuh → tidak ada report.
+                if (HitFeedbackHUD.IsPlayerShooter(_ownerStatsManager)
+                    && blast.hitCount > 0
+                    && blast.totalDamageDealt > 0.01f)
                 {
-                    string targetName = statsMgr != null ? "Target" : "HE Impact";
-                    HitFeedbackHUD.ReportHit(targetName, _explosiveDamage, false);
+                    string targetName = blast.primaryHitVehicle != null ? "Target" : "HE Impact";
+                    HitFeedbackHUD.ReportHit(targetName, blast.totalDamageDealt, blast.anyDestroyed);
                 }
 
                 // Visualisasi Gizmo area ledakan (wire sphere 3D tahan 3 detik)
-                SpawnDebugExplosionGizmo(hit.point, _explosiveRadius);
+                SpawnDebugExplosionGizmo(blastPoint, _explosiveRadius);
 
-                // Fallback VFX: gunakan explosionVFXPrefab jika ada, atau fallback ke hitImpactPrefab
-                GameObject vfxPrefab = _explosionVFXPrefab != null ? _explosionVFXPrefab : hitImpactPrefab;
-                if (vfxPrefab != null && ObjectPool.Instance != null)
+                Quaternion blastRot = hit.normal != Vector3.zero
+                    ? Quaternion.LookRotation(hit.normal)
+                    : Quaternion.identity;
+
+                if (_explosionVFXPrefab != null)
                 {
-                    Quaternion rot = hit.normal != Vector3.zero ? Quaternion.LookRotation(hit.normal) : Quaternion.identity;
-                    GameObject vfx = ObjectPool.Instance.Spawn(vfxPrefab, hit.point, rot);
-                    if (vfx != null)
+                    // Helper terpusat: skala seragam + fallback despawn 5 detik.
+                    ExplosionVFX.Spawn(
+                        _explosionVFXPrefab,
+                        blastPoint,
+                        blastRot,
+                        _explosiveRadius,
+                        _explosionVFXDespawnTime);
+                }
+                else if (hitImpactPrefab != null)
+                {
+                    // Fallback impact biasa — JANGAN di-scale sebesar ledakan.
+                    GameObject impact = ObjectPool.Instance != null
+                        ? ObjectPool.Instance.Spawn(hitImpactPrefab, blastPoint, blastRot)
+                        : Instantiate(hitImpactPrefab, blastPoint, blastRot);
+
+                    if (impact != null)
                     {
-                        if (_explosionVFXPrefab != null)
-                        {
-                            float vfxScale = _explosiveRadius * 0.35f;
-                            vfx.transform.localScale = Vector3.one * Mathf.Max(vfxScale, 0.5f);
-                        }
-                        // VFX ledakan: durasi diatur dari WeaponData. 0 = biarkan prefab yang atur.
-                        // Fallback impact tetap dibersihkan 4 detik agar tidak bocor di scene.
-                        if (_explosionVFXPrefab != null)
-                        {
-                            if (_explosionVFXDespawnTime > 0f)
-                                ObjectPool.Instance.Despawn(vfx, _explosionVFXDespawnTime);
-                        }
+                        if (ObjectPool.Instance != null)
+                            ObjectPool.Instance.Despawn(impact, 4f);
                         else
-                        {
-                            ObjectPool.Instance.Despawn(vfx, 4f);
-                        }
+                            Destroy(impact, 4f);
                     }
                 }
 
                 if (_explosionSFX != null)
-                    AudioPool.PlayClipAtPoint(_explosionSFX, hit.point, 1f, Random.Range(0.92f, 1.08f), 1f, 150f);
+                    AudioPool.PlayClipAtPoint(_explosionSFX, blastPoint, 1f, Random.Range(0.92f, 1.08f), 1f, 150f);
 
                 #if UNITY_EDITOR
-                Debug.Log($"[EXPLOSIVE] {_explosiveDamage} dmg radius {_explosiveRadius}m at {hit.point}");
+                Debug.Log($"[EXPLOSIVE] {blast.totalDamageDealt:F1} dmg efektif / {blast.hitCount} hit (raw {_explosiveDamage}, radius {_explosiveRadius}m) at {blastPoint}");
                 #endif
 
                 DestroyProjectile();
@@ -481,18 +506,41 @@ namespace Weapons
 
             if (modComp != null)
             {
+                // Ledakan berantai (kalau volatile) sudah ditangani oleh
+                // VehicleModuleComponent.DestroyModule → ExplosionManager.Detonate.
+                // Jangan dipicu dua kali di sini.
                 modComp.TakeDamage(r.damage);
-                if (modComp.isDestroyed && mod.moduleTemplate.volatileExplosive)
-                    TriggerChainExplosion(mod, mgr);
             }
             else
             {
-                mod.currentHealth -= r.damage;
-                if (mod.currentHealth <= 0f)
+                // Fallback: modul tanpa VehicleModuleComponent.
+                float before = mod.currentHealth;
+                mod.currentHealth = Mathf.Max(0f, before - r.damage);
+
+                if (before > 0f && mod.currentHealth <= 0f)
                 {
-                    bool wasVolatile = mod.moduleTemplate.volatileExplosive;
+                    // Sama seperti jalur komponen: ledakan dulu (modul masih terdaftar
+                    // di grid), baru lepas dari grid.
+                    if (mod.moduleTemplate.volatileExplosive)
+                    {
+                        Vector3 pos = mod.spawnedPrefab != null
+                            ? mod.spawnedPrefab.transform.position
+                            : mgr.transform.position;
+
+                        ExplosionManager.Detonate(
+                            pos,
+                            mod.moduleTemplate.ResolvedExplosionRadiusMeters,
+                            mod.moduleTemplate.explosionDamage,
+                            0f,
+                            mgr,
+                            ExplosionManager.DefaultHitMask,
+                            null,
+                            mod.moduleTemplate.explosionPenetration,
+                            1f,
+                            mgr);
+                    }
+
                     mgr.UninstallModule(mod);
-                    if (wasVolatile) TriggerChainExplosion(mod, mgr);
                 }
             }
 
@@ -501,50 +549,6 @@ namespace Weapons
             #endif
 
             return r;
-        }
-
-        private void TriggerChainExplosion(PlacedModule sourceMod, VehicleStatsManager mgr)
-        {
-            if (sourceMod.moduleTemplate == null) return;
-            int radius = sourceMod.moduleTemplate.explosionRadius;
-            float dmg = sourceMod.moduleTemplate.explosionDamage;
-            Vector2Int srcPos = sourceMod.gridPosition;
-            string srcZone = sourceMod.zoneName;
-
-            // Snapshot korban dulu — UninstallModule di tengah iterasi memodifikasi
-            // installedModules dan bisa melempar InvalidOperationException.
-            _chainVictims.Clear();
-            foreach (var mod in mgr.installedModules)
-            {
-                if (mod == sourceMod || mod.moduleTemplate == null || mod.zoneName != srcZone) continue;
-                int dx = Mathf.Abs(mod.gridPosition.x - srcPos.x);
-                int dy = Mathf.Abs(mod.gridPosition.y - srcPos.y);
-                if (dx <= radius && dy <= radius)
-                    _chainVictims.Add(mod);
-            }
-
-            foreach (var victim in _chainVictims)
-            {
-                if (victim == null || victim.moduleTemplate == null) continue;
-
-                // Damage lewat komponen agar PlacedModule & VehicleModuleComponent tetap sinkron
-                VehicleModuleComponent comp = victim.spawnedPrefab != null
-                    ? victim.spawnedPrefab.GetComponent<VehicleModuleComponent>()
-                    : null;
-
-                if (comp != null)
-                {
-                    comp.TakeDamage(dmg);
-                }
-                else
-                {
-                    victim.currentHealth -= dmg;
-                    #if UNITY_EDITOR
-                    Debug.Log($"[CHAIN] {victim.moduleTemplate.moduleName} kena ledakan {dmg} → HP:{victim.currentHealth}");
-                    #endif
-                    if (victim.currentHealth <= 0f) mgr.UninstallModule(victim);
-                }
-            }
         }
 
         private void SpawnDebugHitCross(Vector3 point, string hitType)
