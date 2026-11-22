@@ -226,6 +226,7 @@ namespace Weapons
                 var turret = turrets[i];
                 if (turret == null) continue;
                 if (!turret.isActiveAndEnabled) continue;
+                if (turret.controlMode != ManualTurretController.TurretControlMode.Player) continue;
                 if (!turret.usePlayerInput) continue;
 
                 if (!turret.TryGetMuzzleAimScreenPoint(out Vector3 screenPoint)) continue;

@@ -2,6 +2,13 @@ using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
+    /// <summary>
+    /// Referensi statis ke player yang sedang aktif, mengikuti pola
+    /// VehicleEntry.ActiveVehicle. Jadi null saat player masuk kendaraan
+    /// (GameObject di-disable) atau saat objek hancur.
+    /// </summary>
+    public static PlayerController ActivePlayer { get; private set; }
+
     [Header("=== MOVEMENT ===")]
     public float moveSpeed = 6f;
     public float sprintMultiplier = 1.5f;
@@ -43,6 +50,8 @@ public class PlayerController : MonoBehaviour
 
     private void OnEnable()
     {
+        ActivePlayer = this;
+
         if (VehicleCamera.Instance != null)
             VehicleCamera.Instance.SetTarget(null);
 
@@ -59,6 +68,12 @@ public class PlayerController : MonoBehaviour
         if (_cam == null) return;
         _cam.transform.position = transform.position + Vector3.up * cameraHeight;
         _cam.transform.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
+    }
+
+    private void OnDisable()
+    {
+        if (ActivePlayer == this)
+            ActivePlayer = null;
     }
 
     private void Update()

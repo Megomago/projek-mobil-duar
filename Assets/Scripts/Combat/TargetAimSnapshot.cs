@@ -1,0 +1,238 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Weapons;
+
+/// <summary>
+/// Dipasang di KENDARAAN TARGET (atau objek target apa pun). Menyimpan REFERENSI
+/// komponen modul/roda dan posisi bodi dalam LOCAL SPACE.
+///
+/// Koordinat world TIDAK disimpan: setiap kali provider meminta titik bidik,
+/// posisi dihitung ulang secara live dari referensi yang ter-cache. Jadi target
+/// yang melaju kencang tidak akan "tertinggal" di bidikan AI.
+///
+/// Refresh referensi tiap 0,5 detik atau saat MarkDirty() dipanggil
+/// (misal dari VehicleGridSystem saat modul install/uninstall).
+/// </summary>
+public sealed class TargetAimSnapshot : MonoBehaviour
+{
+    private sealed class ModuleRef
+    {
+        public Collider collider;
+        public VehicleModuleComponent component;
+        public PlacedModule placed;
+    }
+
+    [Header("=== CACHE ===")]
+    [Tooltip("Berapa sering referensi modul/roda/bounds di-refresh ulang (detik).")]
+    [Min(0.05f)] public float refreshInterval = 0.5f;
+    public bool autoRefresh = true;
+
+    private Transform _target;
+    private readonly List<ModuleRef> _modules = new List<ModuleRef>();
+    private readonly List<WheelHealth> _wheels = new List<WheelHealth>();
+    private Vector3 _bodyCenterLocal;
+    private bool _hasBodyCenter;
+    private bool _dirty = true;
+    private float _nextRefresh;
+
+    public Transform Target => _target != null ? _target : transform;
+
+    /// <summary>
+    /// Pastikan target punya snapshot. Auto-attach di root kalau belum ada.
+    /// Mengembalikan null hanya kalau target null.
+    /// </summary>
+    public static TargetAimSnapshot EnsureOn(Transform target)
+    {
+        if (target == null) return null;
+
+        Transform root = target.root;
+        TargetAimSnapshot snap = root.GetComponentInChildren<TargetAimSnapshot>(true);
+        if (snap == null)
+        {
+            GameObject host = root != null ? root.gameObject : target.gameObject;
+            snap = host.AddComponent<TargetAimSnapshot>();
+            snap.Initialize(root);
+        }
+        return snap;
+    }
+
+    private void Awake()
+    {
+        if (_target == null) _target = transform.root;
+        MarkDirty();
+    }
+
+    /// <summary>Panggil ini saat modul atau roda berubah/hancur.</summary>
+    public void MarkDirty()
+    {
+        _dirty = true;
+    }
+
+    public void Initialize(Transform target)
+    {
+        _target = target != null ? target : transform.root;
+        MarkDirty();
+    }
+
+    private void Update()
+    {
+        if (autoRefresh && Time.time >= _nextRefresh)
+        {
+            _dirty = true;
+            _nextRefresh = Time.time + Mathf.Max(0.05f, refreshInterval);
+        }
+    }
+
+    private void EnsureFresh()
+    {
+        if (_dirty) Rebuild();
+    }
+
+    private void Rebuild()
+    {
+        _dirty = false;
+        Transform root = Target;
+
+        _modules.Clear();
+        _wheels.Clear();
+
+        VehicleGridSystem grid = root.GetComponentInChildren<VehicleGridSystem>(true);
+        if (grid != null)
+        {
+            if (grid.moduleColliderMap != null)
+            {
+                foreach (var pair in grid.moduleColliderMap)
+                {
+                    AddModule(pair.Key, pair.Value);
+                }
+            }
+
+            // Fallback kalau map belum terisi (prefab baked belum Start).
+            if (_modules.Count == 0 && grid.installedModules != null)
+            {
+                foreach (PlacedModule pm in grid.installedModules)
+                {
+                    if (pm == null || pm.spawnedPrefab == null) continue;
+                    Collider[] cols = pm.spawnedPrefab.GetComponentsInChildren<Collider>(true);
+                    for (int i = 0; i < cols.Length; i++)
+                        AddModule(cols[i], pm);
+                }
+            }
+        }
+
+        WheelHealth[] foundWheels = root.GetComponentsInChildren<WheelHealth>(true);
+        for (int i = 0; i < foundWheels.Length; i++)
+        {
+            if (foundWheels[i] != null)
+                _wheels.Add(foundWheels[i]);
+        }
+
+        // Simpan LIMIT lokal, bukan titik world. Renderer yang disembunyikan
+        // (modul internal) sengaja dilewati supaya centre = bodi yang terlihat.
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+        Bounds bounds = new Bounds(root.position, Vector3.zero);
+        bool any = false;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer r = renderers[i];
+            if (r == null || !r.enabled) continue;
+            if (!any) { bounds = r.bounds; any = true; }
+            else bounds.Encapsulate(r.bounds);
+        }
+
+        if (any)
+        {
+            _bodyCenterLocal = root.InverseTransformPoint(bounds.center);
+            _hasBodyCenter = true;
+        }
+        else
+        {
+            _bodyCenterLocal = Vector3.zero;
+            _hasBodyCenter = false;
+        }
+    }
+
+    private void AddModule(Collider col, PlacedModule placed)
+    {
+        if (col == null) return;
+
+        VehicleModuleComponent comp = placed != null && placed.spawnedPrefab != null
+            ? placed.spawnedPrefab.GetComponent<VehicleModuleComponent>()
+            : null;
+
+        for (int i = 0; i < _modules.Count; i++)
+        {
+            if (_modules[i].collider == col) return; // hindari duplikat
+        }
+
+        _modules.Add(new ModuleRef { collider = col, component = comp, placed = placed });
+    }
+
+    /// <summary>Modul terdekat masih hidup. Posisi dihitung LIVE dari collider.</summary>
+    public bool TryGetModulePoint(Vector3 from, out TurretAimTarget target)
+    {
+        EnsureFresh();
+        target = TurretAimTarget.Invalid;
+
+        float bestSq = float.MaxValue;
+        bool found = false;
+
+        for (int i = 0; i < _modules.Count; i++)
+        {
+            ModuleRef m = _modules[i];
+            if (m.collider == null || !m.collider.enabled || !m.collider.gameObject.activeInHierarchy) continue;
+
+            float hp = m.component != null ? m.component.currentHealth
+                     : (m.placed != null ? m.placed.currentHealth : 1f);
+            if (hp <= 0f) continue;
+
+            Vector3 point = m.collider.bounds.center;
+            float sq = (point - from).sqrMagnitude;
+            if (sq < bestSq)
+            {
+                bestSq = sq;
+                target = new TurretAimTarget(point, TurretAimKind.Module, Mathf.Sqrt(sq));
+                found = true;
+            }
+        }
+        return found;
+    }
+
+    /// <summary>Roda terdekat belum hancur. Posisi dihitung LIVE.</summary>
+    public bool TryGetWheelPoint(Vector3 from, out TurretAimTarget target)
+    {
+        EnsureFresh();
+        target = TurretAimTarget.Invalid;
+
+        float bestSq = float.MaxValue;
+        bool found = false;
+
+        for (int i = 0; i < _wheels.Count; i++)
+        {
+            WheelHealth w = _wheels[i];
+            if (w == null || w.isDestroyed) continue;
+
+            Vector3 point = (w.wheelCollider != null && w.wheelCollider.enabled)
+                ? w.wheelCollider.bounds.center
+                : w.transform.position;
+
+            float sq = (point - from).sqrMagnitude;
+            if (sq < bestSq)
+            {
+                bestSq = sq;
+                target = new TurretAimTarget(point, TurretAimKind.Wheel, Mathf.Sqrt(sq));
+                found = true;
+            }
+        }
+        return found;
+    }
+
+    /// <summary>Tengah bodi, dihitung LIVE dari local space.</summary>
+    public TurretAimTarget GetBodyPoint(Vector3 from)
+    {
+        EnsureFresh();
+        Transform root = Target;
+        Vector3 point = _hasBodyCenter ? root.TransformPoint(_bodyCenterLocal) : root.position;
+        return new TurretAimTarget(point, TurretAimKind.Body, Vector3.Distance(from, point));
+    }
+}
