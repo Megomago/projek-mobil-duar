@@ -100,6 +100,8 @@ GameObject:
   - component: {fileID: 4790200920671589781}
   - component: {fileID: 989606092473186480}
   - component: {fileID: 543534129362122114}
+  - component: {fileID: 464147291799069163}
+  - component: {fileID: 571654432609115014}
   m_Layer: 6
   m_Name: 53mm shotgun
   m_TagString: Untagged
@@ -266,6 +268,50 @@ MonoBehaviour:
   foldInBlindSpot: 1
   usePlayerInput: 1
   freeLookKey: 99
+  controlMode: 0
+  aiTarget: {fileID: 0}
+  aiActivationDistance: 150
+  aiReturnToNeutral: 0
+  aiTargetPriority: 0
+  aiTargetRefreshInterval: 0.3
+  playerAimProvider: {fileID: 464147291799069163}
+  aiAimProvider: {fileID: 571654432609115014}
+--- !u!114 &464147291799069163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1979944428925729620}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbdb12e745134f16ab38a0266d707f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerCamera: {fileID: 0}
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxAimDistance: 1000
+  freeLookKey: 99
+  isActive: 1
+--- !u!114 &571654432609115014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1979944428925729620}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3034329cef41239326efa69299ff5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 0
+  isActive: 0
+  aiTarget: {fileID: 0}
+  activationDistance: 150
+  refreshInterval: 0.3
 --- !u!1 &2386056903906821220
 GameObject:
   m_ObjectHideFlags: 0

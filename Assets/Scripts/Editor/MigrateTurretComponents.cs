@@ -183,6 +183,18 @@ public static class MigrateTurretComponents
         PropertyModification[] mods = PrefabUtility.GetPropertyModifications(instanceRoot);
         if (mods == null || mods.Length == 0) return false;
 
+        // controlMode adalah sumber keputusan final untuk isActive. Kalau ada override
+        // controlMode, override usePlayerInput tidak boleh menimpanya.
+        bool hasControlMode = false;
+        for (int i = 0; i < mods.Length; i++)
+        {
+            if (mods[i].propertyPath == "controlMode" && mods[i].target is ManualTurretController)
+            {
+                hasControlMode = true;
+                break;
+            }
+        }
+
         var list = new List<PropertyModification>(mods);
         bool changed = false;
 
@@ -192,10 +204,11 @@ public static class MigrateTurretComponents
             var turret = m.target as ManualTurretController;
             if (turret == null) continue;
 
-            // controlMode menyalakan provider yang sesuai.
+            // controlMode menyalakan provider yang sesuai. Value enum bisa terbaca
+            // sebagai "1", "AI", atau nama lengkap — semua harus diterima.
             if (m.propertyPath == "controlMode")
             {
-                bool ai = m.value == "1";
+                bool ai = IsAIValue(m.value);
                 if (turret.aiAimProvider != null)
                     list.Add(NewMod(turret.aiAimProvider, "isActive", ai ? "true" : "false", null));
                 if (turret.playerAimProvider != null)
@@ -218,8 +231,10 @@ public static class MigrateTurretComponents
                     break;
 
                 case "usePlayerInput":
+                    if (hasControlMode) continue;
                     target = turret.playerAimProvider;
                     path = "isActive";
+                    value = IsTrueValue(m.value) ? "true" : "false";
                     break;
 
                 case "aiTarget":
@@ -254,6 +269,21 @@ public static class MigrateTurretComponents
 
         if (changed) PrefabUtility.SetPropertyModifications(instanceRoot, list.ToArray());
         return changed;
+    }
+
+    /// <summary>Enum controlMode bisa tersimpan sebagai "1" maupun "AI".</summary>
+    private static bool IsAIValue(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return false;
+        int number;
+        if (int.TryParse(value, out number)) return number == 1;
+        return value.ToLower().Contains("ai");
+    }
+
+    private static bool IsTrueValue(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return false;
+        return value == "1" || value.ToLower() == "true";
     }
 
     private static PropertyModification NewMod(Component target, string path, string value, Object objectReference)

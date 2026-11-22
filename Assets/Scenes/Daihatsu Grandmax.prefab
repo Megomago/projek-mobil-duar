@@ -51,6 +51,8 @@ MonoBehaviour:
   baseColor: {r: 1, g: 0, b: 0, a: 0.8}
   clearanceColor: {r: 1, g: 0.5, b: 0, a: 0.8}
   showGizmos: 1
+  yOffset: 0.06
+  xRay: 1
 --- !u!114 &7667358269341667667
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -71,6 +73,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 54157622927331119}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 1822313027937243594}
   bakedGridPosition: {x: 0, y: 0}
@@ -622,6 +625,7 @@ MonoBehaviour:
   frontalArea: 3.1999993
   preventWheelSlipRPM: 1
   movementLocked: 1
+  autoAttachWheelEffects: 1
   currentRPM: 0
   currentTorqueNm: 0
   engineLoad: 0
@@ -658,6 +662,9 @@ MonoBehaviour:
   maxPitch: 2.8
   idleVolume: 0.3
   maxVolume: 1
+  engineSpatialBlend: 1
+  engineMinDistance: 8
+  engineMaxDistance: 60
 --- !u!114 &1822313027937243594
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -677,6 +684,7 @@ MonoBehaviour:
   currentPowerGeneration: 0
   totalLampPower: 40
   activePowerConsumption: 0
+  hasFunctionalEngine: 1
   currentBatteryCapacity: 4500
   currentFuelCapacity: 40
   currentMaxOutput: 1000
@@ -687,6 +695,8 @@ MonoBehaviour:
   currentFuelAmount: 0
   currentBatteryAmount: 0
   isPreviewMode: 1
+  isGridFullyLoaded: 0
+  persistGridOnDestroy: 1
   hud: {fileID: 0}
 --- !u!114 &7533562425747669444
 MonoBehaviour:
@@ -1015,6 +1025,7 @@ MonoBehaviour:
     capacity: {x: 4, y: 9}
     cellSize: 0.25
     affectDrag: 1
+    isInternalGrid: 0
   defaultModulePresets: []
   installedModules:
   - moduleTemplate: {fileID: 11400000, guid: af29eaa344618314f8e842498b7bcc4c, type: 2}
@@ -1024,6 +1035,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 6347093401591088912}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: atas
     gridPosition: {x: 0, y: 8}
@@ -1031,6 +1043,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 8517819847551746500}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: atas
     gridPosition: {x: 0, y: 7}
@@ -1038,6 +1051,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 3198079563987711538}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: atas
     gridPosition: {x: 0, y: 6}
@@ -1045,6 +1059,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 4236486088870118955}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: atas
     gridPosition: {x: 0, y: 5}
@@ -1052,6 +1067,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7617745368132893437}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: atas
     gridPosition: {x: 0, y: 4}
@@ -1059,6 +1075,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 54157622927331119}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: atas
     gridPosition: {x: 0, y: 3}
@@ -1066,6 +1083,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 271285758946272445}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: atas
     gridPosition: {x: 0, y: 2}
@@ -1073,6 +1091,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 6849492811525830339}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
 --- !u!114 &7761481772796931450
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1388,6 +1407,8 @@ MonoBehaviour:
   baseColor: {r: 1, g: 0, b: 0, a: 0.8}
   clearanceColor: {r: 1, g: 0.5, b: 0, a: 0.8}
   showGizmos: 1
+  yOffset: 0.06
+  xRay: 1
 --- !u!114 &2561960639386013612
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1408,6 +1429,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 271285758946272445}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 1822313027937243594}
   bakedGridPosition: {x: 0, y: 0}
@@ -8543,6 +8565,8 @@ MonoBehaviour:
   baseColor: {r: 1, g: 0, b: 0, a: 0.8}
   clearanceColor: {r: 1, g: 0.5, b: 0, a: 0.8}
   showGizmos: 1
+  yOffset: 0.06
+  xRay: 1
 --- !u!114 &6191352977009391184
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8563,6 +8587,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 3198079563987711538}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 1822313027937243594}
   bakedGridPosition: {x: 0, y: 0}
@@ -10804,6 +10829,13 @@ MonoBehaviour:
   isLamp: 0
   volatileExplosive: 0
   explosionDamage: 200
+  explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
+  explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
+  explosionSFX: {fileID: 0}
+  destroyedPrefab: {fileID: 0}
 --- !u!65 &3470451717319917488
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -11352,6 +11384,8 @@ MonoBehaviour:
   baseColor: {r: 1, g: 0, b: 0, a: 0.8}
   clearanceColor: {r: 1, g: 0.5, b: 0, a: 0.8}
   showGizmos: 1
+  yOffset: 0.06
+  xRay: 1
 --- !u!114 &6742606919792389975
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11372,6 +11406,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 4236486088870118955}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 1822313027937243594}
   bakedGridPosition: {x: 0, y: 0}
@@ -15875,6 +15910,13 @@ MonoBehaviour:
   isLamp: 1
   volatileExplosive: 0
   explosionDamage: 200
+  explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
+  explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
+  explosionSFX: {fileID: 0}
+  destroyedPrefab: {fileID: 0}
 --- !u!65 &3295058803410922948
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -16926,11 +16968,15 @@ MonoBehaviour:
     snapSpeed: 5
     returnSpeed: 5
     isAnimated: 0
+    reverseBehavior: 0
     originalLocalPos: {x: 0.000000002561137, y: -2.2045143, z: -0.025155276}
     currentVelocity: {x: 0, y: 0, z: 0}
     currentOffset: {x: 0, y: 0, z: 0}
     savedBasePos: {x: 0, y: 0, z: 0}
     hasSavedBasePos: 0
+  recoilLinearFraction: 0.8
+  recoilPitchMinSpeed: 0.5
+  recoilPitchFullSpeed: 2
   rotaryParts: []
   rotatableParts: []
   hideDuringReload: []
@@ -17049,6 +17095,8 @@ MonoBehaviour:
   baseColor: {r: 1, g: 0, b: 0, a: 0.8}
   clearanceColor: {r: 1, g: 0.5, b: 0, a: 0.8}
   showGizmos: 1
+  yOffset: 0.06
+  xRay: 1
 --- !u!114 &6688798423845365103
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17069,6 +17117,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 6347093401591088912}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 1822313027937243594}
   bakedGridPosition: {x: 0, y: 0}
@@ -18553,6 +18602,8 @@ MonoBehaviour:
   baseColor: {r: 1, g: 0, b: 0, a: 0.8}
   clearanceColor: {r: 1, g: 0.5, b: 0, a: 0.8}
   showGizmos: 1
+  yOffset: 0.06
+  xRay: 1
 --- !u!114 &2453988502739605037
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18573,6 +18624,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 6849492811525830339}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 1822313027937243594}
   bakedGridPosition: {x: 0, y: 0}
@@ -19104,6 +19156,13 @@ MonoBehaviour:
   isLamp: 1
   volatileExplosive: 0
   explosionDamage: 200
+  explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
+  explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
+  explosionSFX: {fileID: 0}
+  destroyedPrefab: {fileID: 0}
 --- !u!65 &1825103461757354305
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -20064,6 +20123,8 @@ MonoBehaviour:
   baseColor: {r: 1, g: 0, b: 0, a: 0.8}
   clearanceColor: {r: 1, g: 0.5, b: 0, a: 0.8}
   showGizmos: 1
+  yOffset: 0.06
+  xRay: 1
 --- !u!114 &4513180485855969020
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20084,6 +20145,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7617745368132893437}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 1822313027937243594}
   bakedGridPosition: {x: 0, y: 0}
@@ -22553,6 +22615,13 @@ MonoBehaviour:
   isLamp: 0
   volatileExplosive: 0
   explosionDamage: 200
+  explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
+  explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
+  explosionSFX: {fileID: 0}
+  destroyedPrefab: {fileID: 0}
 --- !u!114 &8885918310379913435
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22783,6 +22852,8 @@ GameObject:
   - component: {fileID: 7056390474335354244}
   - component: {fileID: 264110880584872626}
   - component: {fileID: 6438931911689253255}
+  - component: {fileID: 593462357296592678}
+  - component: {fileID: 8094053283306551967}
   m_Layer: 0
   m_Name: L21 RARDEN 30 mm
   m_TagString: Untagged
@@ -22919,11 +22990,56 @@ MonoBehaviour:
   maxPitch: 15
   minPitchSide: -3
   maxPitchSide: 45
+  useYawLimit: 0
+  minYaw: -30
+  maxYaw: 30
   foldInBlindSpot: 1
   usePlayerInput: 1
   freeLookKey: 99
-  debugAimKey: 284
-  debugHitKey: 283
+  controlMode: 0
+  aiTarget: {fileID: 0}
+  aiActivationDistance: 150
+  aiReturnToNeutral: 0
+  aiTargetPriority: 0
+  aiTargetRefreshInterval: 0.3
+  playerAimProvider: {fileID: 593462357296592678}
+  aiAimProvider: {fileID: 8094053283306551967}
+--- !u!114 &593462357296592678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8432003238558974495}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbdb12e745134f16ab38a0266d707f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerCamera: {fileID: 0}
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxAimDistance: 1000
+  freeLookKey: 99
+  isActive: 1
+--- !u!114 &8094053283306551967
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8432003238558974495}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3034329cef41239326efa69299ff5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 0
+  isActive: 0
+  aiTarget: {fileID: 0}
+  activationDistance: 150
+  refreshInterval: 0.3
 --- !u!1 &8489029295963013256
 GameObject:
   m_ObjectHideFlags: 0
@@ -23143,6 +23259,8 @@ MonoBehaviour:
   baseColor: {r: 1, g: 0, b: 0, a: 0.8}
   clearanceColor: {r: 1, g: 0.5, b: 0, a: 0.8}
   showGizmos: 1
+  yOffset: 0.06
+  xRay: 1
 --- !u!114 &1968327189467683126
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23163,6 +23281,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 8517819847551746500}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 1822313027937243594}
   bakedGridPosition: {x: 0, y: 0}

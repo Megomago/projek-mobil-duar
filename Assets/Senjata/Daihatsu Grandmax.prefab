@@ -932,6 +932,7 @@ MonoBehaviour:
   frontalArea: 2.2
   preventWheelSlipRPM: 1
   movementLocked: 1
+  autoAttachWheelEffects: 1
   currentRPM: 0
   currentTorqueNm: 0
   engineLoad: 0
@@ -968,6 +969,9 @@ MonoBehaviour:
   maxPitch: 2.8
   idleVolume: 0.3
   maxVolume: 1
+  engineSpatialBlend: 1
+  engineMinDistance: 8
+  engineMaxDistance: 60
 --- !u!114 &857990905094502621
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -987,6 +991,7 @@ MonoBehaviour:
   currentPowerGeneration: 0
   totalLampPower: 40
   activePowerConsumption: 0
+  hasFunctionalEngine: 1
   currentBatteryCapacity: 720
   currentFuelCapacity: 40
   currentMaxOutput: 1000
@@ -997,6 +1002,8 @@ MonoBehaviour:
   currentFuelAmount: 0
   currentBatteryAmount: 0
   isPreviewMode: 1
+  isGridFullyLoaded: 0
+  persistGridOnDestroy: 1
   hud: {fileID: 0}
 --- !u!114 &4574855078540795092
 MonoBehaviour:
@@ -1325,6 +1332,8 @@ MonoBehaviour:
     capacity: {x: 4, y: 9}
     cellSize: 0.25
     affectDrag: 1
+    isInternalGrid: 0
+  defaultModulePresets: []
   installedModules:
   - moduleTemplate: {fileID: 11400000, guid: 749f3eccdd58baf4fa690cf56c132abb, type: 2}
     zoneName: atas
@@ -1333,6 +1342,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7239373654293165023}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 749f3eccdd58baf4fa690cf56c132abb, type: 2}
     zoneName: atas
     gridPosition: {x: 0, y: 0}
@@ -1340,6 +1350,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 5766336310284863343}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
 --- !u!114 &7047236211444803849
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4818,6 +4829,8 @@ GameObject:
   - component: {fileID: 5903567165099836529}
   - component: {fileID: 4460311720210584313}
   - component: {fileID: 720733157956509632}
+  - component: {fileID: 5593514794889414947}
+  - component: {fileID: 4988488118106796810}
   m_Layer: 0
   m_Name: base
   m_TagString: Untagged
@@ -4954,11 +4967,56 @@ MonoBehaviour:
   maxPitch: 15
   minPitchSide: -3
   maxPitchSide: 45
+  useYawLimit: 0
+  minYaw: -30
+  maxYaw: 30
   foldInBlindSpot: 1
   usePlayerInput: 1
   freeLookKey: 99
-  debugAimKey: 284
-  debugHitKey: 283
+  controlMode: 0
+  aiTarget: {fileID: 0}
+  aiActivationDistance: 150
+  aiReturnToNeutral: 0
+  aiTargetPriority: 0
+  aiTargetRefreshInterval: 0.3
+  playerAimProvider: {fileID: 5593514794889414947}
+  aiAimProvider: {fileID: 4988488118106796810}
+--- !u!114 &5593514794889414947
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1952311868163806836}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbdb12e745134f16ab38a0266d707f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerCamera: {fileID: 0}
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxAimDistance: 1000
+  freeLookKey: 99
+  isActive: 1
+--- !u!114 &4988488118106796810
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1952311868163806836}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3034329cef41239326efa69299ff5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 0
+  isActive: 0
+  aiTarget: {fileID: 0}
+  activationDistance: 150
+  refreshInterval: 0.3
 --- !u!1 &1973362123905081978
 GameObject:
   m_ObjectHideFlags: 0
@@ -7899,6 +7957,13 @@ MonoBehaviour:
   isLamp: 0
   volatileExplosive: 0
   explosionDamage: 200
+  explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
+  explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
+  explosionSFX: {fileID: 0}
+  destroyedPrefab: {fileID: 0}
 --- !u!65 &6634481778879581562
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -11040,6 +11105,8 @@ GameObject:
   - component: {fileID: 4793623650095882460}
   - component: {fileID: 6427369796961230853}
   - component: {fileID: 2593687539512103728}
+  - component: {fileID: 3075817240624358556}
+  - component: {fileID: 8437824861505440715}
   m_Layer: 0
   m_Name: base
   m_TagString: Untagged
@@ -11176,11 +11243,56 @@ MonoBehaviour:
   maxPitch: 15
   minPitchSide: -3
   maxPitchSide: 45
+  useYawLimit: 0
+  minYaw: -30
+  maxYaw: 30
   foldInBlindSpot: 1
   usePlayerInput: 1
   freeLookKey: 99
-  debugAimKey: 284
-  debugHitKey: 283
+  controlMode: 0
+  aiTarget: {fileID: 0}
+  aiActivationDistance: 150
+  aiReturnToNeutral: 0
+  aiTargetPriority: 0
+  aiTargetRefreshInterval: 0.3
+  playerAimProvider: {fileID: 3075817240624358556}
+  aiAimProvider: {fileID: 8437824861505440715}
+--- !u!114 &3075817240624358556
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3910443005238848032}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbdb12e745134f16ab38a0266d707f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerCamera: {fileID: 0}
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxAimDistance: 1000
+  freeLookKey: 99
+  isActive: 1
+--- !u!114 &8437824861505440715
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3910443005238848032}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3034329cef41239326efa69299ff5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 0
+  isActive: 0
+  aiTarget: {fileID: 0}
+  activationDistance: 150
+  refreshInterval: 0.3
 --- !u!1 &3995156273887862264
 GameObject:
   m_ObjectHideFlags: 0
@@ -13449,6 +13561,13 @@ MonoBehaviour:
   isLamp: 1
   volatileExplosive: 0
   explosionDamage: 200
+  explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
+  explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
+  explosionSFX: {fileID: 0}
+  destroyedPrefab: {fileID: 0}
 --- !u!65 &4372175896652606766
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -15096,11 +15215,15 @@ MonoBehaviour:
     snapSpeed: 2
     returnSpeed: 8
     isAnimated: 0
+    reverseBehavior: 0
     originalLocalPos: {x: -0.0000000012514647, y: -0.5867727, z: -0.023862824}
     currentVelocity: {x: 0, y: 0, z: 0}
     currentOffset: {x: 0, y: 0, z: 0}
     savedBasePos: {x: 0, y: 0, z: 0}
     hasSavedBasePos: 0
+  recoilLinearFraction: 0.8
+  recoilPitchMinSpeed: 0.5
+  recoilPitchFullSpeed: 2
   rotaryParts: []
   rotatableParts: []
   hideDuringReload: []
@@ -16429,6 +16552,13 @@ MonoBehaviour:
   isLamp: 0
   volatileExplosive: 0
   explosionDamage: 200
+  explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
+  explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
+  explosionSFX: {fileID: 0}
+  destroyedPrefab: {fileID: 0}
 --- !u!114 &2741934716583119333
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19102,11 +19232,15 @@ MonoBehaviour:
     snapSpeed: 2
     returnSpeed: 8
     isAnimated: 0
+    reverseBehavior: 0
     originalLocalPos: {x: -0.0000000012514647, y: -0.5867727, z: -0.023862824}
     currentVelocity: {x: 0, y: 0, z: 0}
     currentOffset: {x: 0, y: 0, z: 0}
     savedBasePos: {x: 0, y: 0, z: 0}
     hasSavedBasePos: 0
+  recoilLinearFraction: 0.8
+  recoilPitchMinSpeed: 0.5
+  recoilPitchFullSpeed: 2
   rotaryParts: []
   rotatableParts: []
   hideDuringReload: []
@@ -22801,6 +22935,13 @@ MonoBehaviour:
   isLamp: 1
   volatileExplosive: 0
   explosionDamage: 200
+  explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
+  explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
+  explosionSFX: {fileID: 0}
+  destroyedPrefab: {fileID: 0}
 --- !u!65 &7995616091779796032
 BoxCollider:
   m_ObjectHideFlags: 0

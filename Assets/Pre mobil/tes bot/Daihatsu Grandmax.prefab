@@ -73,6 +73,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 331043815133739720}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -576,6 +577,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 1078090661725244651}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -10850,6 +10852,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 2124727586517663435}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -10929,6 +10932,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 2296658894639594482}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -11008,6 +11012,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 2334509530415908005}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -11434,6 +11439,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 2702351659988703147}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 11400000, guid: af29eaa344618314f8e842498b7bcc4c, type: 2}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -11513,6 +11519,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 2896696705279499885}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -16431,6 +16438,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 3011151984187407117}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -16663,6 +16671,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 3504711367380562806}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -16735,8 +16744,11 @@ MonoBehaviour:
   volatileExplosive: 0
   explosionDamage: 200
   explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
   explosionVFXPrefab: {fileID: 3330918266733791263, guid: 9b59fcb2a61a1d5498b8231db5ceed58,
     type: 3}
+  explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}
   destroyedPrefab: {fileID: 0}
 --- !u!65 &3644697144189957747
@@ -16850,6 +16862,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 3626170747981508566}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -21973,6 +21986,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 4170157511811510647}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -22141,6 +22155,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 4291386673743276176}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -22278,6 +22293,8 @@ GameObject:
   - component: {fileID: 4633684952396003242}
   - component: {fileID: 2406476008681137377}
   - component: {fileID: 4048871688728532050}
+  - component: {fileID: 5851605046326354747}
+  - component: {fileID: 2435210571608911412}
   m_Layer: 6
   m_Name: L21 RARDEN 30 mm
   m_TagString: Untagged
@@ -22420,8 +22437,50 @@ MonoBehaviour:
   foldInBlindSpot: 1
   usePlayerInput: 1
   freeLookKey: 99
-  debugAimKey: 284
-  debugHitKey: 283
+  controlMode: 0
+  aiTarget: {fileID: 0}
+  aiActivationDistance: 150
+  aiReturnToNeutral: 0
+  aiTargetPriority: 0
+  aiTargetRefreshInterval: 0.3
+  playerAimProvider: {fileID: 5851605046326354747}
+  aiAimProvider: {fileID: 2435210571608911412}
+--- !u!114 &5851605046326354747
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4601237363307007702}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbdb12e745134f16ab38a0266d707f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerCamera: {fileID: 0}
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxAimDistance: 1000
+  freeLookKey: 99
+  isActive: 1
+--- !u!114 &2435210571608911412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4601237363307007702}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3034329cef41239326efa69299ff5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 0
+  isActive: 0
+  aiTarget: {fileID: 0}
+  activationDistance: 150
+  refreshInterval: 0.3
 --- !u!1 &4644820210664966072
 GameObject:
   m_ObjectHideFlags: 0
@@ -22673,6 +22732,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 4865696498890047679}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -23253,6 +23313,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 5787625077053781956}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -23489,6 +23550,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 5987008188069566671}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -23694,6 +23756,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 6017767303601513562}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -24151,7 +24214,10 @@ MonoBehaviour:
   volatileExplosive: 0
   explosionDamage: 200
   explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
   explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}
   destroyedPrefab: {fileID: 0}
 --- !u!65 &451912655657329912
@@ -24349,6 +24415,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 6215802308701587543}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -24797,7 +24864,10 @@ MonoBehaviour:
   volatileExplosive: 0
   explosionDamage: 200
   explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
   explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}
   destroyedPrefab: {fileID: 0}
 --- !u!65 &191811666303237896
@@ -25126,6 +25196,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 6816068995543207494}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -25457,6 +25528,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7090662168216285404}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -25536,6 +25608,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7220381485043203634}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -25859,6 +25932,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7336078952810255031}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -26130,6 +26204,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7564097169498510237}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -26984,6 +27059,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 8461559607473341810}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -27145,6 +27221,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 8596026116995481000}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}
@@ -27269,7 +27346,10 @@ MonoBehaviour:
   volatileExplosive: 0
   explosionDamage: 200
   explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
   explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}
   destroyedPrefab: {fileID: 0}
 --- !u!114 &3130339774650641444
@@ -27711,6 +27791,9 @@ MonoBehaviour:
   maxPitch: 2.8
   idleVolume: 0.3
   maxVolume: 1
+  engineSpatialBlend: 1
+  engineMinDistance: 8
+  engineMaxDistance: 60
 --- !u!114 &5364095199937572465
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27730,6 +27813,7 @@ MonoBehaviour:
   currentPowerGeneration: 0
   totalLampPower: 40
   activePowerConsumption: 0
+  hasFunctionalEngine: 1
   currentBatteryCapacity: 13680
   currentFuelCapacity: 40
   currentMaxOutput: 1000
@@ -28086,6 +28170,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 5787625077053781956}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 2, y: 4}
@@ -28093,6 +28178,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 2124727586517663435}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 3, y: 3}
@@ -28100,6 +28186,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7220381485043203634}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 1, y: 5}
@@ -28107,6 +28194,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 2296658894639594482}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 1, y: 3}
@@ -28114,6 +28202,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 1078090661725244651}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 3, y: 5}
@@ -28121,6 +28210,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 4865696498890047679}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 0, y: 5}
@@ -28128,6 +28218,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7564097169498510237}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 1, y: 4}
@@ -28135,6 +28226,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 2334509530415908005}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 0, y: 3}
@@ -28142,6 +28234,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 3504711367380562806}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 0, y: 4}
@@ -28149,6 +28242,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 6215802308701587543}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 2, y: 3}
@@ -28156,6 +28250,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 6017767303601513562}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 3, y: 4}
@@ -28163,6 +28258,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 3626170747981508566}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 0, y: 2}
@@ -28170,6 +28266,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 331043815133739720}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 2, y: 2}
@@ -28177,6 +28274,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 8461559607473341810}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 1, y: 2}
@@ -28184,6 +28282,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7336078952810255031}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 3, y: 2}
@@ -28191,6 +28290,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 2896696705279499885}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 3, y: 1}
@@ -28198,6 +28298,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 6816068995543207494}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 1, y: 0}
@@ -28205,6 +28306,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 4170157511811510647}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 2, y: 1}
@@ -28212,6 +28314,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 4291386673743276176}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 2, y: 0}
@@ -28219,6 +28322,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 8596026116995481000}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 3, y: 0}
@@ -28226,6 +28330,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 9049504790020160842}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 0, y: 1}
@@ -28233,6 +28338,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 7090662168216285404}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 1, y: 1}
@@ -28240,6 +28346,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 5987008188069566671}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: 7482d8166b9cc8941b04864285b8aeec, type: 2}
     zoneName: internal
     gridPosition: {x: 0, y: 0}
@@ -28247,6 +28354,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 3011151984187407117}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   - moduleTemplate: {fileID: 11400000, guid: af29eaa344618314f8e842498b7bcc4c, type: 2}
     zoneName: atas
     gridPosition: {x: 1, y: 3}
@@ -28254,6 +28362,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 2702351659988703147}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
 --- !u!114 &7688167172585352778
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28285,6 +28394,10 @@ MonoBehaviour:
   driftDustBoost: 1.5
   dustThickness: 1.6
   dustMaterial: {fileID: 0}
+  followDayNight: 1
+  dustNightColor: {r: 0.18, g: 0.22, b: 0.3, a: 1}
+  dustDayOpacity: 1
+  dustNightOpacity: 0.65
   tireSmokeSystems: []
   smokeThreshold: 0.4
   enableSkidMarks: 1
@@ -28550,6 +28663,7 @@ MonoBehaviour:
     currentHealth: 100
     spawnedPrefab: {fileID: 9049504790020160842}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 0}
   statsManager: {fileID: 5364095199937572465}
   bakedGridPosition: {x: 0, y: 0}

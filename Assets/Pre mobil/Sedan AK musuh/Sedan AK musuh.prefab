@@ -1509,7 +1509,7 @@ Rigidbody:
   m_ImplicitTensor: 1
   m_UseGravity: 1
   m_IsKinematic: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
 --- !u!114 &246316638623364675
@@ -2239,6 +2239,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4974742178655331209, guid: c6c4f47e7d947304fb9e23a390963fd5,
         type: 3}
+      propertyPath: aiAimProvider
+      value: 
+      objectReference: {fileID: 7546101326390510381}
+    - target: {fileID: 4974742178655331209, guid: c6c4f47e7d947304fb9e23a390963fd5,
+        type: 3}
+      propertyPath: usePlayerInput
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4974742178655331209, guid: c6c4f47e7d947304fb9e23a390963fd5,
+        type: 3}
       propertyPath: aiTargetPriority
       value: 2
       objectReference: {fileID: 0}
@@ -2249,8 +2259,33 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4974742178655331209, guid: c6c4f47e7d947304fb9e23a390963fd5,
         type: 3}
+      propertyPath: playerAimProvider
+      value: 
+      objectReference: {fileID: 4317813296969943354}
+    - target: {fileID: 4974742178655331209, guid: c6c4f47e7d947304fb9e23a390963fd5,
+        type: 3}
       propertyPath: aiTargetRefreshInterval
       value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6751841737768540194, guid: c6c4f47e7d947304fb9e23a390963fd5,
+        type: 3}
+      propertyPath: isActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6751841737768540194, guid: c6c4f47e7d947304fb9e23a390963fd5,
+        type: 3}
+      propertyPath: priority
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6751841737768540194, guid: c6c4f47e7d947304fb9e23a390963fd5,
+        type: 3}
+      propertyPath: refreshInterval
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6865178285019220006, guid: c6c4f47e7d947304fb9e23a390963fd5,
+        type: 3}
+      propertyPath: isActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7108856637366554776, guid: c6c4f47e7d947304fb9e23a390963fd5,
         type: 3}
@@ -2310,8 +2345,58 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8714114142871634720, guid: c6c4f47e7d947304fb9e23a390963fd5,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4317813296969943354}
+    - targetCorrespondingSourceObject: {fileID: 8714114142871634720, guid: c6c4f47e7d947304fb9e23a390963fd5,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7546101326390510381}
   m_SourcePrefab: {fileID: 100100000, guid: c6c4f47e7d947304fb9e23a390963fd5, type: 3}
+--- !u!1 &2769757637457034637 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8714114142871634720, guid: c6c4f47e7d947304fb9e23a390963fd5,
+    type: 3}
+  m_PrefabInstance: {fileID: 6818141155408969389}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4317813296969943354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2769757637457034637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbdb12e745134f16ab38a0266d707f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerCamera: {fileID: 0}
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxAimDistance: 1000
+  freeLookKey: 99
+  isActive: 0
+--- !u!114 &7546101326390510381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2769757637457034637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3034329cef41239326efa69299ff5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 2
+  isActive: 1
+  aiTarget: {fileID: 0}
+  activationDistance: 150
+  refreshInterval: 0.2
 --- !u!4 &4339601091033706037 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7108856637366554776, guid: c6c4f47e7d947304fb9e23a390963fd5,

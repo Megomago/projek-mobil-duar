@@ -10,8 +10,8 @@ using Weapons;
 /// posisi dihitung ulang secara live dari referensi yang ter-cache. Jadi target
 /// yang melaju kencang tidak akan "tertinggal" di bidikan AI.
 ///
-/// Refresh referensi tiap 0,5 detik atau saat MarkDirty() dipanggil
-/// (misal dari VehicleGridSystem saat modul install/uninstall).
+/// bodyCenterLocal dihitung SEKALI saat init. Refresh 0,5 detik / MarkDirty()
+/// hanya menyegar daftar modul dan roda, bukan geometri bodi.
 /// </summary>
 public sealed class TargetAimSnapshot : MonoBehaviour
 {
@@ -59,6 +59,7 @@ public sealed class TargetAimSnapshot : MonoBehaviour
     private void Awake()
     {
         if (_target == null) _target = transform.root;
+        ComputeBodyCenterOnce();
         MarkDirty();
     }
 
@@ -71,6 +72,7 @@ public sealed class TargetAimSnapshot : MonoBehaviour
     public void Initialize(Transform target)
     {
         _target = target != null ? target : transform.root;
+        ComputeBodyCenterOnce();
         MarkDirty();
     }
 
@@ -127,17 +129,49 @@ public sealed class TargetAimSnapshot : MonoBehaviour
                 _wheels.Add(foundWheels[i]);
         }
 
-        // Simpan LIMIT lokal, bukan titik world. Renderer yang disembunyikan
-        // (modul internal) sengaja dilewati supaya centre = bodi yang terlihat.
-        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+        // bodyCenterLocal sengaja TIDAK dihitung ulang di sini. MarkDirty() dan
+        // timer 0,5 detik hanya menyegar daftar modul/roda, bukan geometri bodi.
+    }
+
+    /// <summary>
+    /// Hitung titik tengah bodi sekali saja saat inisialisasi. Sumbernya collider
+    /// bodi non-trigger; fallback ke MeshRenderer/SkinnedMeshRenderer statis.
+    /// ParticleSystemRenderer (DustTrail_*), TrailRenderer, LineRenderer, dan
+    /// child WheelEffects / ManualTurretController sengaja dikecualikan karena
+    /// bounds-nya berubah tiap frame dan dulu menyebabkan jitter bidikan.
+    /// </summary>
+    private void ComputeBodyCenterOnce()
+    {
+        Transform root = Target;
         Bounds bounds = new Bounds(root.position, Vector3.zero);
         bool any = false;
-        for (int i = 0; i < renderers.Length; i++)
+
+        Collider[] colliders = root.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < colliders.Length; i++)
         {
-            Renderer r = renderers[i];
-            if (r == null || !r.enabled) continue;
-            if (!any) { bounds = r.bounds; any = true; }
-            else bounds.Encapsulate(r.bounds);
+            Collider col = colliders[i];
+            if (col == null || !col.enabled || col.isTrigger) continue;
+            if (col is WheelCollider) continue;
+            if (IsUnderDynamicSource(col.transform)) continue;
+
+            if (!any) { bounds = col.bounds; any = true; }
+            else bounds.Encapsulate(col.bounds);
+        }
+
+        if (!any)
+        {
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null || !r.enabled) continue;
+                bool staticMesh = r is MeshRenderer || r is SkinnedMeshRenderer;
+                if (!staticMesh) continue; // ParticleSystemRenderer / TrailRenderer / LineRenderer
+                if (IsUnderDynamicSource(r.transform)) continue;
+
+                if (!any) { bounds = r.bounds; any = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
         }
 
         if (any)
@@ -150,6 +184,14 @@ public sealed class TargetAimSnapshot : MonoBehaviour
             _bodyCenterLocal = Vector3.zero;
             _hasBodyCenter = false;
         }
+    }
+
+    /// <summary>True kalau objek berada di bawah efek roda atau turret yang bergerak.</summary>
+    private static bool IsUnderDynamicSource(Transform t)
+    {
+        if (t == null) return false;
+        return t.GetComponentInParent<WheelEffects>() != null
+            || t.GetComponentInParent<Weapons.ManualTurretController>() != null;
     }
 
     private void AddModule(Collider col, PlacedModule placed)

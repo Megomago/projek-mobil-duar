@@ -205,6 +205,8 @@ GameObject:
   - component: {fileID: 418411265612243779}
   - component: {fileID: 5487994897451750230}
   - component: {fileID: 4808549138707214174}
+  - component: {fileID: 2686331266773264815}
+  - component: {fileID: 7545605768913957133}
   m_Layer: 0
   m_Name: 14.5 ref denel ntw smart uv ani mag 1
   m_TagString: Untagged
@@ -347,8 +349,14 @@ MonoBehaviour:
   foldInBlindSpot: 1
   usePlayerInput: 1
   freeLookKey: 99
-  debugAimKey: 284
-  debugHitKey: 283
+  controlMode: 0
+  aiTarget: {fileID: 0}
+  aiActivationDistance: 150
+  aiReturnToNeutral: 0
+  aiTargetPriority: 0
+  aiTargetRefreshInterval: 0.3
+  playerAimProvider: {fileID: 2686331266773264815}
+  aiAimProvider: {fileID: 7545605768913957133}
 --- !u!65 &4808549138707214174
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -370,6 +378,42 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.8693956, y: 0.9067769, z: 0.12329288}
   m_Center: {x: 0, y: 0.08903872, z: 0.017904786}
+--- !u!114 &2686331266773264815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3023380219835765039}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbdb12e745134f16ab38a0266d707f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerCamera: {fileID: 0}
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxAimDistance: 1000
+  freeLookKey: 99
+  isActive: 1
+--- !u!114 &7545605768913957133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3023380219835765039}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3034329cef41239326efa69299ff5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 0
+  isActive: 0
+  aiTarget: {fileID: 0}
+  activationDistance: 150
+  refreshInterval: 0.3
 --- !u!1 &3349814268335582400
 GameObject:
   m_ObjectHideFlags: 0
@@ -557,6 +601,7 @@ MonoBehaviour:
     snapSpeed: 0
     returnSpeed: 0
     isAnimated: 1
+    reverseBehavior: 0
     originalLocalPos: {x: 0, y: 0, z: 0}
     currentVelocity: {x: 0, y: 0, z: 0}
     currentOffset: {x: 0, y: 0, z: 0}
@@ -568,6 +613,7 @@ MonoBehaviour:
     snapSpeed: 0
     returnSpeed: 0
     isAnimated: 1
+    reverseBehavior: 0
     originalLocalPos: {x: 0, y: 0, z: 0}
     currentVelocity: {x: 0, y: 0, z: 0}
     currentOffset: {x: 0, y: 0, z: 0}

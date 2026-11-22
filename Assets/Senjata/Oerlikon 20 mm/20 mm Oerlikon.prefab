@@ -99,6 +99,8 @@ GameObject:
   - component: {fileID: 7397339616389670890}
   - component: {fileID: 6936787464066763103}
   - component: {fileID: 1443456780978675209}
+  - component: {fileID: 8214405038985793256}
+  - component: {fileID: 8234898073025874417}
   m_Layer: 0
   m_Name: base
   m_TagString: Untagged
@@ -230,13 +232,61 @@ MonoBehaviour:
   aimMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  autoDetectSideMount: 1
   minPitch: -45
   maxPitch: 15
-  autoDetectSideMount: 1
   minPitchSide: -3
   maxPitchSide: 45
+  useYawLimit: 0
+  minYaw: -30
+  maxYaw: 30
+  foldInBlindSpot: 1
   usePlayerInput: 1
   freeLookKey: 99
+  controlMode: 0
+  aiTarget: {fileID: 0}
+  aiActivationDistance: 150
+  aiReturnToNeutral: 0
+  aiTargetPriority: 0
+  aiTargetRefreshInterval: 0.3
+  playerAimProvider: {fileID: 8214405038985793256}
+  aiAimProvider: {fileID: 8234898073025874417}
+--- !u!114 &8214405038985793256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 651525132752894334}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbdb12e745134f16ab38a0266d707f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerCamera: {fileID: 0}
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxAimDistance: 1000
+  freeLookKey: 99
+  isActive: 1
+--- !u!114 &8234898073025874417
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 651525132752894334}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3034329cef41239326efa69299ff5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 0
+  isActive: 0
+  aiTarget: {fileID: 0}
+  activationDistance: 150
+  refreshInterval: 0.3
 --- !u!1 &1563691308494740359
 GameObject:
   m_ObjectHideFlags: 0
@@ -597,11 +647,15 @@ MonoBehaviour:
     snapSpeed: 2
     returnSpeed: 8
     isAnimated: 0
+    reverseBehavior: 0
     originalLocalPos: {x: 0, y: 0, z: 0}
     currentVelocity: {x: 0, y: 0, z: 0}
     currentOffset: {x: 0, y: 0, z: 0}
     savedBasePos: {x: 0, y: 0, z: 0}
     hasSavedBasePos: 0
+  recoilLinearFraction: 0.8
+  recoilPitchMinSpeed: 0.5
+  recoilPitchFullSpeed: 2
   rotaryParts: []
   rotatableParts: []
   hideDuringReload: []

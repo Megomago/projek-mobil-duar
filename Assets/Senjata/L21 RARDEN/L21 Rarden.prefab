@@ -45,6 +45,8 @@ GameObject:
   - component: {fileID: 1012028193672278163}
   - component: {fileID: 7788407804655788823}
   - component: {fileID: 4630534383661665779}
+  - component: {fileID: 4425384125679984172}
+  - component: {fileID: 1628344626331057160}
   m_Layer: 0
   m_Name: L21 RARDEN 30 mm
   m_TagString: Untagged
@@ -181,11 +183,56 @@ MonoBehaviour:
   maxPitch: 15
   minPitchSide: -3
   maxPitchSide: 45
+  useYawLimit: 0
+  minYaw: -30
+  maxYaw: 30
   foldInBlindSpot: 1
   usePlayerInput: 1
   freeLookKey: 99
-  debugAimKey: 284
-  debugHitKey: 283
+  controlMode: 0
+  aiTarget: {fileID: 0}
+  aiActivationDistance: 150
+  aiReturnToNeutral: 0
+  aiTargetPriority: 0
+  aiTargetRefreshInterval: 0.3
+  playerAimProvider: {fileID: 4425384125679984172}
+  aiAimProvider: {fileID: 1628344626331057160}
+--- !u!114 &4425384125679984172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2551317799288953215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbdb12e745134f16ab38a0266d707f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerCamera: {fileID: 0}
+  aimMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxAimDistance: 1000
+  freeLookKey: 99
+  isActive: 1
+--- !u!114 &1628344626331057160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2551317799288953215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3034329cef41239326efa69299ff5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 0
+  isActive: 0
+  aiTarget: {fileID: 0}
+  activationDistance: 150
+  refreshInterval: 0.3
 --- !u!1 &3368283989897475414
 GameObject:
   m_ObjectHideFlags: 0
@@ -709,6 +756,7 @@ MonoBehaviour:
     snapSpeed: 5
     returnSpeed: 5
     isAnimated: 0
+    reverseBehavior: 0
     originalLocalPos: {x: 0, y: 0, z: 0}
     currentVelocity: {x: 0, y: 0, z: 0}
     currentOffset: {x: 0, y: 0, z: 0}
@@ -857,6 +905,7 @@ MonoBehaviour:
     currentHealth: 0
     spawnedPrefab: {fileID: 0}
     currentAmmoPoint: 0
+    ammoLoadedFromSave: 0
   moduleTemplate: {fileID: 11400000, guid: af29eaa344618314f8e842498b7bcc4c, type: 2}
   statsManager: {fileID: 0}
   bakedGridPosition: {x: 0, y: 0}

@@ -562,7 +562,10 @@ MonoBehaviour:
   volatileExplosive: 0
   explosionDamage: 200
   explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
   explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}
   destroyedPrefab: {fileID: 0}
 --- !u!1 &3239779108437051070
@@ -876,7 +879,10 @@ MonoBehaviour:
   volatileExplosive: 0
   explosionDamage: 200
   explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
   explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}
   destroyedPrefab: {fileID: 0}
 --- !u!1 &4752421555681763396
@@ -1499,7 +1505,7 @@ Rigidbody:
   m_ImplicitTensor: 1
   m_UseGravity: 1
   m_IsKinematic: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
 --- !u!114 &246316638623364675
@@ -1656,6 +1662,9 @@ MonoBehaviour:
   maxPitch: 5
   idleVolume: 0.3
   maxVolume: 1
+  engineSpatialBlend: 1
+  engineMinDistance: 8
+  engineMaxDistance: 60
 --- !u!82 &8874008394217940311
 AudioSource:
   m_ObjectHideFlags: 0
