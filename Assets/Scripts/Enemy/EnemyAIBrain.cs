@@ -108,7 +108,17 @@ public class EnemyAIBrain : MonoBehaviour
             if (forceAIMode)
                 t.SetControlMode(ManualTurretController.TurretControlMode.AI);
 
-            t.aiTarget = CurrentTarget;
+            // Provider baru dipakai kalau sudah termigrasi. Field lama tetap ditulis
+            // sebagai fallback untuk prefab yang belum punya provider.
+            if (t.aiAimProvider != null)
+            {
+                t.aiAimProvider.aiTarget = CurrentTarget;
+                t.aiAimProvider.isActive = true;
+            }
+            else
+            {
+                t.aiTarget = CurrentTarget;
+            }
         }
     }
 

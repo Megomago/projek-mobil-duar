@@ -229,7 +229,17 @@ namespace Weapons
                 if (turret.controlMode != ManualTurretController.TurretControlMode.Player) continue;
                 if (!turret.usePlayerInput) continue;
 
-                if (!turret.TryGetMuzzleAimScreenPoint(out Vector3 screenPoint)) continue;
+                // Ring mengikuti arah MONCONG LARAS, bukan crosshair kamera.
+                Camera cam = turret.playerAimProvider != null
+                    ? turret.playerAimProvider.playerCamera : turret.playerCamera;
+                LayerMask mask = turret.playerAimProvider != null
+                    ? turret.playerAimProvider.aimMask : turret.aimMask;
+                float dist = turret.playerAimProvider != null
+                    ? turret.playerAimProvider.maxAimDistance : turret.maxAimDistance;
+
+                if (!TurretAimScreenProjector.TryProject(
+                        cam, turret.aimOrigin, mask, dist, turret.transform.root,
+                        out Vector3 screenPoint, out _)) continue;
 
                 RingEntry entry = GetOrCreateRing(used);
                 entry.root.SetActive(true);

@@ -2,6 +2,11 @@ using UnityEngine;
 
 namespace Weapons
 {
+    /// <summary>
+    /// Controller mekanis turret. Tahap 2: hanya mengurus yaw/pitch, limitasi sudut,
+    /// dan blind-spot fold. Titik bidik datang dari ITurretAimProvider (Player atau AI).
+    /// Semua field lama tetap dipertahankan untuk kompatibilitas prefab/scene.
+    /// </summary>
     public class ManualTurretController : MonoBehaviour
     {
         /// <summary>
@@ -15,9 +20,7 @@ namespace Weapons
         }
 
         /// <summary>
-        /// Bagian mana dari kendaraan target yang dibidik saat mode AI.
-        /// Module = cari modul terdekat masih hidup, Wheel = roda, Dumb = tengah mesh bodi.
-        /// Kalau kategori pilihan tidak tersedia, otomatis turun ke kategori berikutnya.
+        /// LEGACY. Dipakai hanya saat migrasi ke AITurretAimProvider.AimPriority.
         /// </summary>
         public enum AITargetPriority
         {
@@ -42,50 +45,46 @@ namespace Weapons
         public bool autoDetectSideMount = true;
 
         [Header("=== BATAS PITCH (ATAP / NATO STYLE) ===")]
-        public float minPitch = -15f; // Depresi tangguh ala tank barat
+        public float minPitch = -15f;
         public float maxPitch = 45f;
 
         [Header("=== BATAS PITCH (SAMPING / RUSSIAN STYLE) ===")]
         [Tooltip("Nilai negatif kecil (misal -3 atau 0) biar laras gak nyodok masuk ke bodi samping mobil")]
-        public float minPitchSide = -3f; 
+        public float minPitchSide = -3f;
         [Tooltip("Nilai positif (misal 45) biar laras bebas membidik ke arah luar")]
         public float maxPitchSide = 45f;
 
         [Header("=== BATAS YAW (OPSIONAL, DEFAULT FULL 360) ===")]
         [Tooltip("Centang kalau turret ini TIDAK boleh full 360. Default mati = yaw bebas penuh.")]
         public bool useYawLimit = false;
-        [Tooltip("Yaw minimum relatif ke arah default pasang di garasi (negatif = ke kiri mount), rentang -180 s/d 180")]
+        [Tooltip("Yaw minimum relatif ke arah default pasang di garasi (negatif = ke kiri mount)")]
         public float minYaw = -30f;
-        [Tooltip("Yaw maximum relatif ke arah default pasang di garasi (positif = ke kanan mount), rentang -180 s/d 180")]
+        [Tooltip("Yaw maximum relatif ke arah default pasang di garasi (positif = ke kanan mount)")]
         public float maxYaw = 30f;
 
         [Header("=== FITUR ANTI-GEMETERAN (BLIND SPOT FOLD) ===")]
         [Tooltip("Jika target masuk ke bodi mobil/blind spot, senjata samping bakal melipat halus ke posisi lurus")]
         public bool foldInBlindSpot = true;
 
-        [Header("=== INPUT SETTINGS ===")]
+        [Header("=== INPUT SETTINGS (LEGACY → PlayerCrosshairAimProvider) ===")]
         public bool usePlayerInput = true;
         public KeyCode freeLookKey = KeyCode.C;
 
         [Header("=== MODE: PLAYER / AI ===")]
-        [Tooltip("Player = bidik pakai crosshair kamera. AI = bidik ke aiTarget tanpa input player.")]
+        [Tooltip("Player = bidik pakai crosshair kamera. AI = bidik lewat AITurretAimProvider.")]
         public TurretControlMode controlMode = TurretControlMode.Player;
 
-        [Tooltip("Target yang dibidik saat mode AI. Diisi manual atau oleh EnemyAIBrain.")]
+        [Header("=== AI FIELD (LEGACY → AITurretAimProvider) ===")]
         public Transform aiTarget;
-
-        [Tooltip("Turret baru bergerak saat jarak ke target lebih dekat dari nilai ini (meter).")]
         [Min(0f)] public float aiActivationDistance = 150f;
-
-        [Tooltip("Saat target di luar jarak, turret kembali ke rotasi netral alih-alih diam di posisi terakhir.")]
         public bool aiReturnToNeutral = false;
-
-        [Header("=== AI TARGET PRIORITY ===")]
-        [Tooltip("Modul = bidik modul terdekat, Roda = mobility kill, Dumb = tengah-tengah mesh mobil.")]
         public AITargetPriority aiTargetPriority = AITargetPriority.Module;
-
-        [Tooltip("Seberapa sering bagian target di-scan ulang (detik). 0 = tiap frame.")]
         [Min(0f)] public float aiTargetRefreshInterval = 0.3f;
+
+        [Header("=== PROVIDERS (Tahap 2) ===")]
+        [Tooltip("Diisi otomatis kalau kosong. Jangan dihapus manual.")]
+        public PlayerCrosshairAimProvider playerAimProvider;
+        public AITurretAimProvider aiAimProvider;
 
         private Vector3 _currentTargetPoint;
         private Quaternion _aiNeutralBaseRot;
@@ -94,24 +93,13 @@ namespace Weapons
         // True kalau usePlayerInput dimatikan otomatis oleh mode AI (bukan oleh user).
         private bool _inputAutoDisabled;
 
-        // Cache titik bidik AI supaya tidak GetComponentsInChildren tiap frame.
-        private Vector3 _aiAimPoint;
-        private float _aiNextAimRefresh;
-        private Transform _aiCachedTarget;
-        private bool _isFreeLooking = false;
-
+        private bool _isFreeLooking;
         private float _activeMinPitch;
         private float _activeMaxPitch;
-        private bool _isSideMounted = false;
+        private bool _isSideMounted;
         private Transform _vehicleTransform;
-
-        // Kuncian arah pasang dari garasi biar gak gila kiblat ke moncong mobil
         private Vector3 _localMountForward;
 
-        private static readonly RaycastHit[] _turretRaycastBuffer = new RaycastHit[32];
-
-        // Semua turret aktif mendaftar ke sini. WeaponAimIndicatorManager yang
-        // menggambar indikator global untuk semuanya sekaligus.
         public static readonly System.Collections.Generic.List<ManualTurretController> ActiveTurrets
             = new System.Collections.Generic.List<ManualTurretController>();
 
@@ -131,19 +119,67 @@ namespace Weapons
             SyncInputMode();
         }
 
+        private void Awake()
+        {
+            EnsureProviders();
+            SyncInputMode();
+        }
+
         /// <summary>
-        /// Sinkronkan usePlayerInput dengan controlMode.
-        /// - Mode AI  → paksa usePlayerInput = false (aim ring tidak muncul di layar player).
-        /// - Mode Player → pulihkan true HANYA kalau yang mematikan adalah mode AI
-        ///   (_inputAutoDisabled). Kalau user sengaja set false di Inspector, tetap dihormati.
-        ///
+        /// Pastikan provider ada. Kalau belum termigrasi, dibuat saat runtime dan
+        /// nilai disalin dari field lama supaya tidak ada setting yang hilang.
+        /// </summary>
+        private void EnsureProviders()
+        {
+            if (playerAimProvider == null)
+                playerAimProvider = GetComponent<PlayerCrosshairAimProvider>();
+            if (aiAimProvider == null)
+                aiAimProvider = GetComponent<AITurretAimProvider>();
+
+            if (playerAimProvider == null)
+            {
+                playerAimProvider = gameObject.AddComponent<PlayerCrosshairAimProvider>();
+                playerAimProvider.playerCamera = playerCamera;
+                playerAimProvider.aimMask = aimMask;
+                playerAimProvider.maxAimDistance = maxAimDistance;
+                playerAimProvider.freeLookKey = freeLookKey;
+                playerAimProvider.isActive = controlMode == TurretControlMode.Player && usePlayerInput;
+            }
+
+            if (aiAimProvider == null)
+            {
+                aiAimProvider = gameObject.AddComponent<AITurretAimProvider>();
+                aiAimProvider.aiTarget = aiTarget;
+                aiAimProvider.priority = MapLegacyPriority(aiTargetPriority);
+                aiAimProvider.activationDistance = aiActivationDistance;
+                aiAimProvider.refreshInterval = Mathf.Max(0.05f, aiTargetRefreshInterval);
+                aiAimProvider.isActive = controlMode == TurretControlMode.AI;
+            }
+        }
+
+        private static AITurretAimProvider.AimPriority MapLegacyPriority(AITargetPriority p)
+        {
+            switch (p)
+            {
+                case AITargetPriority.Module: return AITurretAimProvider.AimPriority.Module;
+                case AITargetPriority.Wheel: return AITurretAimProvider.AimPriority.Wheel;
+                default: return AITurretAimProvider.AimPriority.Dumb;
+            }
+        }
+
+        /// <summary>
+        /// Sinkronkan controlMode, usePlayerInput, dan provider aktif.
+        /// - AI     → usePlayerInput false, AI provider aktif, player provider mati.
+        /// - Player → usePlayerInput dikembalikan true HANYA kalau yang mematikan
+        ///            adalah mode AI (_inputAutoDisabled). Setting manual user tetap dihormati.
         /// Dipanggil dari OnValidate, Start, Update, LateUpdate, dan SetControlMode supaya
-        /// perubahan mode saat runtime langsung terlihat oleh WeaponAimIndicatorManager
-        /// (manager jalan di execution order 1000, setelah LateUpdate turret).
+        /// WeaponAimIndicatorManager (execution order 1000) melihat nilai yang sudah benar.
         /// </summary>
         private void SyncInputMode()
         {
-            if (controlMode == TurretControlMode.AI)
+            bool isAI = controlMode == TurretControlMode.AI;
+
+            if (isAI)
             {
                 if (usePlayerInput)
                 {
@@ -156,11 +192,16 @@ namespace Weapons
                 usePlayerInput = true;
                 _inputAutoDisabled = false;
             }
+
+            if (playerAimProvider != null)
+                playerAimProvider.isActive = !isAI && usePlayerInput;
+            if (aiAimProvider != null)
+                aiAimProvider.isActive = isAI;
         }
 
         /// <summary>
-        /// Cara aman mengganti mode saat runtime. Memanggil ini juga menyinkronkan
-        /// usePlayerInput sesuai aturan di SyncInputMode (lihat dokumentasi tersebut).
+        /// Cara aman mengganti mode saat runtime. Perilaku usePlayerInput:
+        /// AI → false; kembali ke Player → true hanya jika sebelumnya dimatikan otomatis.
         /// </summary>
         public void SetControlMode(TurretControlMode mode)
         {
@@ -174,73 +215,57 @@ namespace Weapons
 
             if (controlMode == TurretControlMode.Player && playerCamera == null)
                 playerCamera = Camera.main;
+            if (playerAimProvider != null && playerCamera == null)
+                playerCamera = playerAimProvider.playerCamera;
 
             if (aimOrigin == null) Debug.LogError("Tolong assign objek 'muz' ke aimOrigin!");
 
-            // Simpan rotasi netral asli (bukan selalu identity) untuk aiReturnToNeutral.
             _aiNeutralBaseRot = turretBase != null ? turretBase.localRotation : Quaternion.identity;
             _aiNeutralBarrelRot = gunBarrel != null ? gunBarrel.localRotation : Quaternion.identity;
 
-            // Default pake batas atap/datar
             _activeMinPitch = minPitch;
             _activeMaxPitch = maxPitch;
 
-            // Cari Rigidbody di parent (pasti bodi utama mobil/tank)
             Rigidbody vehicleRB = GetComponentInParent<Rigidbody>();
             _vehicleTransform = (vehicleRB != null) ? vehicleRB.transform : transform.root;
 
             Vector3 upAxis = -transform.forward;
 
-            // CATAT ARAH PASANG DARI GARASI
-            // Kita rekam arah laras awal yang udah diproyeksikan ke upAxis, lalu simpen dalam koordinat lokal mobil
             if (aimOrigin != null)
             {
                 Vector3 initialAimFlat = Vector3.ProjectOnPlane(aimOrigin.forward, upAxis).normalized;
                 if (initialAimFlat.sqrMagnitude > 0.001f)
-                {
                     _localMountForward = _vehicleTransform.InverseTransformDirection(initialAimFlat);
-                }
                 else
-                {
                     _localMountForward = _vehicleTransform.InverseTransformDirection(transform.up);
-                }
             }
 
             if (autoDetectSideMount)
             {
                 Vector3 localTurretUp = _vehicleTransform.InverseTransformDirection(-transform.forward);
-
                 if (Mathf.Abs(localTurretUp.y) < 0.5f)
                 {
                     _isSideMounted = true;
                     _activeMinPitch = minPitchSide;
                     _activeMaxPitch = maxPitchSide;
-                    #if UNITY_EDITOR
-                    Debug.Log($"{gameObject.name} terdeteksi di SAMPING mobil. Limit samping: {_activeMinPitch} s/d {_activeMaxPitch}");
-                    #endif
                 }
                 else
                 {
                     _isSideMounted = false;
                     _activeMinPitch = minPitch;
                     _activeMaxPitch = maxPitch;
-                    #if UNITY_EDITOR
-                    Debug.Log($"{gameObject.name} terdeteksi di ATAP mobil. Limit atap: {_activeMinPitch} s/d {_activeMaxPitch}");
-                    #endif
                 }
             }
         }
 
-        void Update() 
+        void Update()
         {
             SyncInputMode();
 
             if (controlMode != TurretControlMode.Player) return;
 
             if (usePlayerInput && playerCamera != null)
-            {
                 _isFreeLooking = Input.GetKey(freeLookKey);
-            }
         }
 
         void LateUpdate()
@@ -249,52 +274,17 @@ namespace Weapons
 
             if (turretBase == null || gunBarrel == null || aimOrigin == null) return;
 
-            if (controlMode == TurretControlMode.AI)
+            ITurretAimProvider provider = controlMode == TurretControlMode.AI
+                ? (ITurretAimProvider)aiAimProvider
+                : playerAimProvider;
+
+            TurretAimTarget aim = (provider != null && provider.IsActive)
+                ? provider.GetAimTarget()
+                : TurretAimTarget.Invalid;
+
+            if (!aim.isValid)
             {
-                UpdateAIAim();
-                return;
-            }
-
-            // Turret non-player tetap bisa dibidik oleh AI/script lain.
-            if (!usePlayerInput) return;
-
-            if (playerCamera != null && !_isFreeLooking)
-            {
-                _currentTargetPoint = GetCrosshairTarget();
-            }
-
-            if (!_isFreeLooking)
-            {
-                float desiredPitch = CalculateOriginalDesiredPitch(_currentTargetPoint);
-
-                bool targetInBlindSpot = _isSideMounted && (desiredPitch < _activeMinPitch);
-
-                if (foldInBlindSpot && targetInBlindSpot)
-                {
-                    turretBase.localRotation = Quaternion.RotateTowards(turretBase.localRotation, _aiNeutralBaseRot, aimingSpeed * Time.deltaTime);
-                    gunBarrel.localRotation = Quaternion.RotateTowards(gunBarrel.localRotation, _aiNeutralBarrelRot, aimingSpeed * Time.deltaTime);
-                }
-                else
-                {
-                    AimTurretYaw(_currentTargetPoint);
-                    AimBarrelPitch(_currentTargetPoint);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Mode AI: bidik ke aiTarget, tapi hanya saat target masuk aiActivationDistance.
-        /// Tidak ada input keyboard/kamera di jalur ini. Menembak sengaja tidak dipanggil
-        /// di sini — tetap lewat controller senjata musuh.
-        /// </summary>
-        private void UpdateAIAim()
-        {
-            if (aiTarget == null) return;
-
-            float dist = Vector3.Distance(turretBase.position, aiTarget.position);
-            if (dist > aiActivationDistance)
-            {
-                if (aiReturnToNeutral)
+                if (controlMode == TurretControlMode.AI && aiReturnToNeutral)
                 {
                     turretBase.localRotation = Quaternion.RotateTowards(
                         turretBase.localRotation, _aiNeutralBaseRot, aimingSpeed * Time.deltaTime);
@@ -304,10 +294,8 @@ namespace Weapons
                 return;
             }
 
-            _currentTargetPoint = ResolveAIAimPoint();
+            _currentTargetPoint = aim.point;
 
-            // Sama persis dengan jalur Player: turret samping yang targetnya masuk
-            // blind spot dilipat ke rotasi netral, bukan dipaksa mengarah.
             float desiredPitch = CalculateOriginalDesiredPitch(_currentTargetPoint);
             bool targetInBlindSpot = _isSideMounted && (desiredPitch < _activeMinPitch);
 
@@ -322,141 +310,6 @@ namespace Weapons
 
             AimTurretYaw(_currentTargetPoint);
             AimBarrelPitch(_currentTargetPoint);
-        }
-
-        /// <summary>Ambil titik bidik sesuai prioritas, dengan cache 0.3 detik default.</summary>
-        private Vector3 ResolveAIAimPoint()
-        {
-            if (aiTarget == null) return Vector3.zero;
-
-            if (_aiCachedTarget != aiTarget || Time.time >= _aiNextAimRefresh)
-            {
-                _aiAimPoint = ComputeAIAimPoint(aiTarget);
-                _aiCachedTarget = aiTarget;
-                _aiNextAimRefresh = Time.time + Mathf.Max(0f, aiTargetRefreshInterval);
-            }
-            return _aiAimPoint;
-        }
-
-        private Vector3 ComputeAIAimPoint(Transform target)
-        {
-            switch (aiTargetPriority)
-            {
-                case AITargetPriority.Module:
-                    if (TryModuleAimPoint(target, out Vector3 modulePoint)) return modulePoint;
-                    if (TryWheelAimPoint(target, out Vector3 wheelFromModule)) return wheelFromModule;
-                    return DumbAimPoint(target);
-
-                case AITargetPriority.Wheel:
-                    if (TryWheelAimPoint(target, out Vector3 wheelPoint)) return wheelPoint;
-                    return DumbAimPoint(target);
-
-                default:
-                    return DumbAimPoint(target);
-            }
-        }
-
-        /// <summary>Modul terdekat yang masih hidup (collider trigger di moduleColliderMap).</summary>
-        private bool TryModuleAimPoint(Transform target, out Vector3 point)
-        {
-            point = Vector3.zero;
-
-            VehicleGridSystem grid = target.GetComponentInChildren<VehicleGridSystem>(true);
-            if (grid == null) return false;
-
-            float bestSq = float.MaxValue;
-            bool found = false;
-
-            foreach (var pair in grid.moduleColliderMap)
-            {
-                Collider col = pair.Key;
-                PlacedModule pm = pair.Value;
-                if (col == null || !col.enabled || !col.gameObject.activeInHierarchy) continue;
-                if (pm == null || pm.moduleTemplate == null) continue;
-
-                VehicleModuleComponent modComp = pm.spawnedPrefab != null
-                    ? pm.spawnedPrefab.GetComponent<VehicleModuleComponent>() : null;
-                float hp = modComp != null ? modComp.currentHealth : pm.currentHealth;
-                if (hp <= 0f) continue;
-
-                float sq = (col.bounds.center - turretBase.position).sqrMagnitude;
-                if (sq < bestSq) { bestSq = sq; point = col.bounds.center; found = true; }
-            }
-
-            if (found) return true;
-
-            // Fallback: map masih kosong (prefab baked belum sempat Start) tapi list terisi.
-            if (grid.installedModules != null)
-            {
-                foreach (var pm in grid.installedModules)
-                {
-                    if (pm == null || pm.moduleTemplate == null || pm.spawnedPrefab == null) continue;
-                    VehicleModuleComponent modComp = pm.spawnedPrefab.GetComponent<VehicleModuleComponent>();
-                    float hp = modComp != null ? modComp.currentHealth : pm.currentHealth;
-                    if (hp <= 0f) continue;
-
-                    Collider[] cols = pm.spawnedPrefab.GetComponentsInChildren<Collider>(true);
-                    for (int i = 0; i < cols.Length; i++)
-                    {
-                        Collider col = cols[i];
-                        if (col == null || !col.enabled) continue;
-                        float sq = (col.bounds.center - turretBase.position).sqrMagnitude;
-                        if (sq < bestSq) { bestSq = sq; point = col.bounds.center; found = true; }
-                    }
-                }
-            }
-            return found;
-        }
-
-        /// <summary>Roda terdekat yang belum hancur (mobility kill).</summary>
-        private bool TryWheelAimPoint(Transform target, out Vector3 point)
-        {
-            point = Vector3.zero;
-            WheelHealth[] wheels = target.GetComponentsInChildren<WheelHealth>(true);
-
-            float bestSq = float.MaxValue;
-            bool found = false;
-            for (int i = 0; i < wheels.Length; i++)
-            {
-                WheelHealth w = wheels[i];
-                if (w == null || w.isDestroyed) continue;
-
-                Vector3 p = (w.wheelCollider != null && w.wheelCollider.enabled)
-                    ? w.wheelCollider.bounds.center
-                    : w.transform.position;
-
-                float sq = (p - turretBase.position).sqrMagnitude;
-                if (sq < bestSq) { bestSq = sq; point = p; found = true; }
-            }
-            return found;
-        }
-
-        /// <summary>Titik tengah mesh bodi. Renderer yang disembunyikan tidak ikut dihitung.</summary>
-        private Vector3 DumbAimPoint(Transform target)
-        {
-            Renderer[] renderers = target.GetComponentsInChildren<Renderer>(true);
-            Bounds b = new Bounds(target.position, Vector3.zero);
-            bool any = false;
-
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                Renderer r = renderers[i];
-                if (r == null || !r.enabled) continue;
-                if (!any) { b = r.bounds; any = true; }
-                else b.Encapsulate(r.bounds);
-            }
-            if (any) return b.center;
-
-            // Fallback kalau target tidak punya renderer aktif.
-            Collider[] cols = target.GetComponentsInChildren<Collider>(true);
-            for (int i = 0; i < cols.Length; i++)
-            {
-                Collider c = cols[i];
-                if (c == null || !c.enabled || c.isTrigger) continue;
-                if (!any) { b = c.bounds; any = true; }
-                else b.Encapsulate(c.bounds);
-            }
-            return any ? b.center : target.position;
         }
 
         private float CalculateOriginalDesiredPitch(Vector3 targetPoint)
@@ -480,37 +333,10 @@ namespace Weapons
             return 0f;
         }
 
-        private Vector3 GetCrosshairTarget()
-        {
-            Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-
-            // Trigger modul (collider grid) tidak boleh mengisi buffer 32 sampai penuh
-            // sebelum filter isTrigger di bawah sempat jalan.
-            int hitCount = Physics.RaycastNonAlloc(
-                ray, _turretRaycastBuffer, maxAimDistance, aimMask, QueryTriggerInteraction.Ignore);
-
-            float closestDistance = float.MaxValue;
-            Vector3 targetPoint = ray.GetPoint(maxAimDistance);
-
-            for (int i = 0; i < hitCount; i++)
-            {
-                var hit = _turretRaycastBuffer[i];
-                if (hit.transform.root == transform.root) continue;
-                if (hit.collider != null && hit.collider.isTrigger) continue;
-
-                if (hit.distance < closestDistance)
-                {
-                    closestDistance = hit.distance;
-                    targetPoint = hit.point;
-                }
-            }
-            return targetPoint;
-        }
-
         private void AimTurretYaw(Vector3 targetPoint)
         {
-            Vector3 upAxis = -transform.forward; 
-            
+            Vector3 upAxis = -transform.forward;
+
             Vector3 currentMuzFlat = Vector3.ProjectOnPlane(aimOrigin.forward, upAxis).normalized;
             Vector3 dirToTarget = targetPoint - turretBase.position;
             Vector3 targetFlat = Vector3.ProjectOnPlane(dirToTarget, upAxis).normalized;
@@ -520,14 +346,10 @@ namespace Weapons
                 float yawError = Vector3.SignedAngle(currentMuzFlat, targetFlat, upAxis);
 
                 if (useYawLimit)
-                {
-                    // Hasil bisa melebihi 180° bila rute legal harus lewat depan.
                     yawError = ClampYawError(targetFlat, currentMuzFlat, upAxis);
-                }
 
-                // PENTING: Quaternion.RotateTowards selalu memotong <= 180°, sehingga
-                // delta -230° akan dibaca sebagai +130° dan menembus zona terlarang.
-                // Maka langkah di-clamp sebagai SCALAR dulu, baru dikonversi ke quaternion.
+                // Quaternion.RotateTowards selalu memotong <= 180°, jadi tidak dipakai
+                // untuk yaw: delta -230° harus benar-benar diputar -230°, bukan +130°.
                 float maxStep = Mathf.Max(0f, aimingSpeed) * Time.deltaTime;
                 float step = Mathf.Clamp(yawError, -maxStep, maxStep);
                 turretBase.rotation = Quaternion.AngleAxis(step, upAxis) * turretBase.rotation;
@@ -535,22 +357,16 @@ namespace Weapons
         }
 
         /// <summary>
-        /// Hitung koreksi yaw relatif terhadap ARAH PASANG DEFAULT DI GARASI
-        /// (_localMountForward), bukan dari yawError shortest-path yang bisa menjebak
-        /// turret di batas saat target ada di seberang blind spot.
-        ///
-        /// Hasil bisa melebihi 180° — itu disengaja untuk menandai rute legal lewat
-        /// depan. AimTurretYaw yang memotong besarnya per frame (scalar clamp).
+        /// Koreksi yaw relatif terhadap arah pasang default. Bisa melebihi 180° untuk
+        /// menandai rute legal lewat depan; AimTurretYaw yang memotong per frame.
         /// </summary>
         private float ClampYawError(Vector3 targetFlat, Vector3 currentMuzFlat, Vector3 upAxis)
         {
             float shortest = Vector3.SignedAngle(currentMuzFlat, targetFlat, upAxis);
             if (_vehicleTransform == null) return shortest;
 
-            // Balikin arah mount lokal ke world space saat kendaraan jalan/manuver
             Vector3 worldMountFwd = _vehicleTransform.TransformDirection(_localMountForward);
             Vector3 mountFlatFwd = Vector3.ProjectOnPlane(worldMountFwd, upAxis).normalized;
-
             if (mountFlatFwd.sqrMagnitude < 0.001f) return shortest;
 
             float min = Mathf.Min(minYaw, maxYaw);
@@ -560,16 +376,12 @@ namespace Weapons
             float targetYaw = Vector3.SignedAngle(mountFlatFwd, targetFlat, upAxis);
             float currentYaw = Vector3.SignedAngle(mountFlatFwd, currentMuzFlat, upAxis);
 
-            // Kalau posisi sekarang sudah di luar arc (misal batas diubah runtime),
-            // kembali ke batas terdekat dulu sebelum mempertimbangkan target.
             if (currentYaw < min - eps || currentYaw > max + eps)
                 return Mathf.Clamp(currentYaw, min, max) - currentYaw;
 
             float bestDelta = 0f;
             bool found = false;
 
-            // 1. Target bisa dicapai tepat? Coba representasi ±360° dan pilih
-            //    rute dengan |delta| terkecil yang tetap berada di dalam arc.
             for (int k = -1; k <= 1; k++)
             {
                 float t = targetYaw + 360f * k;
@@ -584,9 +396,6 @@ namespace Weapons
             }
             if (found) return bestDelta;
 
-            // 2. Target di luar arc → arahkan ke batas legal yang paling dekat target.
-            //    Contoh: current +110°, target -150°, batas -120..120
-            //    → boundary -120°, delta -230° (diputar perlahan lewat depan).
             float boundary = Mathf.Abs(Mathf.DeltaAngle(targetYaw, min)) <=
                              Mathf.Abs(Mathf.DeltaAngle(targetYaw, max)) ? min : max;
 
@@ -610,9 +419,9 @@ namespace Weapons
         private void AimBarrelPitch(Vector3 targetPoint)
         {
             Vector3 upAxis = -transform.forward;
-            
+
             Vector3 currentMuzFlat = Vector3.ProjectOnPlane(aimOrigin.forward, upAxis).normalized;
-            if (currentMuzFlat.sqrMagnitude < 0.001f) return; 
+            if (currentMuzFlat.sqrMagnitude < 0.001f) return;
 
             Vector3 pitchHingeAxis = Vector3.Cross(upAxis, currentMuzFlat).normalized;
 
@@ -625,7 +434,7 @@ namespace Weapons
                 float pitchError = Vector3.SignedAngle(currentAimFlat, targetAimFlat, pitchHingeAxis);
                 float currentPitch = Vector3.SignedAngle(currentMuzFlat, currentAimFlat, pitchHingeAxis);
                 float desiredPitch = currentPitch + pitchError;
-                
+
                 float clampedPitch = Mathf.Clamp(desiredPitch, _activeMinPitch, _activeMaxPitch);
                 float allowedError = clampedPitch - currentPitch;
 
@@ -635,66 +444,20 @@ namespace Weapons
         }
 
         /// <summary>
-        /// Titik layar (piksel) yang dituju moncong senjata. Selalu mengembalikan
-        /// true selama referensinya ada — termasuk saat titik bidik berada di
-        /// belakang kamera. Dulu kasus itu yang bikin ring "hilang-hilangan".
-        /// Yang menggambar ring adalah WeaponAimIndicatorManager (global).
+        /// Kompatibilitas dengan WeaponAimIndicatorManager. Proyeksi sekarang
+        /// dilakukan TurretAimScreenProjector dari moncong laras (bukan crosshair).
         /// </summary>
         public bool TryGetMuzzleAimScreenPoint(out Vector3 screenPoint)
         {
-            screenPoint = Vector3.zero;
+            bool hit;
+            Camera cam = playerCamera != null
+                ? playerCamera
+                : (playerAimProvider != null ? playerAimProvider.playerCamera : null);
+            LayerMask mask = playerAimProvider != null ? playerAimProvider.aimMask : aimMask;
+            float dist = playerAimProvider != null ? playerAimProvider.maxAimDistance : maxAimDistance;
 
-            if (aimOrigin == null) return false;
-            if (playerCamera == null) playerCamera = Camera.main;
-            if (playerCamera == null) return false;
-
-            Vector3 worldPoint = GetMuzzleAimPoint();
-            Vector3 viewport = playerCamera.WorldToViewportPoint(worldPoint);
-
-            // Di belakang kamera, proyeksi x/y kebalik arah. Mirror biar ring
-            // tetap menunjuk sisi yang benar, bukan malah disembunyikan.
-            if (viewport.z < 0f)
-            {
-                viewport.x = 1f - viewport.x;
-                viewport.y = 1f - viewport.y;
-            }
-
-            screenPoint = new Vector3(
-                viewport.x * Screen.width,
-                viewport.y * Screen.height,
-                viewport.z);
-            return true;
-        }
-
-        /// <summary>
-        /// Titik dunia yang dituju moncong: raycast dari aimOrigin searah forward.
-        /// Kalau tidak kena apa-apa, pakai titik jauh di ujung maxAimDistance.
-        /// </summary>
-        private Vector3 GetMuzzleAimPoint()
-        {
-            Vector3 origin = aimOrigin.position;
-            Vector3 direction = aimOrigin.forward;
-            Vector3 point = origin + direction * maxAimDistance;
-
-            int hitCount = Physics.RaycastNonAlloc(
-                origin, direction, _turretRaycastBuffer,
-                maxAimDistance, aimMask, QueryTriggerInteraction.Ignore);
-
-            float closestDistance = float.MaxValue;
-            for (int i = 0; i < hitCount; i++)
-            {
-                var hit = _turretRaycastBuffer[i];
-                if (hit.collider == null || hit.collider.isTrigger) continue;
-                if (hit.transform.root == transform.root) continue;
-
-                if (hit.distance < closestDistance)
-                {
-                    closestDistance = hit.distance;
-                    point = hit.point;
-                }
-            }
-
-            return point;
+            return TurretAimScreenProjector.TryProject(
+                cam, aimOrigin, mask, dist, transform.root, out screenPoint, out hit);
         }
 
         void OnDrawGizmos()
@@ -702,40 +465,9 @@ namespace Weapons
             if (aimOrigin == null) return;
 
             Vector3 targetPt = _currentTargetPoint;
-            bool hasTarget = false;
-            bool hitValid = false;
+            bool valid = Application.isPlaying && _currentTargetPoint != Vector3.zero;
 
-            if (usePlayerInput && playerCamera != null)
-            {
-                Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-                targetPt = ray.GetPoint(maxAimDistance);
-                hasTarget = true;
-
-                int hitCount = Physics.RaycastNonAlloc(
-                    ray, _turretRaycastBuffer, maxAimDistance, aimMask, QueryTriggerInteraction.Ignore);
-                float closestDistance = float.MaxValue;
-
-                for (int i = 0; i < hitCount; i++)
-                {
-                    var hit = _turretRaycastBuffer[i];
-                    if (hit.transform.root == transform.root) continue;
-                    if (hit.collider != null && hit.collider.isTrigger) continue;
-
-                    if (hit.distance < closestDistance)
-                    {
-                        closestDistance = hit.distance;
-                        targetPt = hit.point;
-                        hitValid = true;
-                    }
-                }
-            }
-            else if (targetPt == Vector3.zero)
-            {
-                targetPt = aimOrigin.position + aimOrigin.forward * 20f;
-            }
-
-            // Gizmo editor: bulat saja, tanpa garis sambung.
-            Gizmos.color = hasTarget ? (hitValid ? Color.green : Color.red) : Color.yellow;
+            Gizmos.color = valid ? Color.green : Color.yellow;
             Gizmos.DrawWireSphere(targetPt, Application.isPlaying ? 0.25f : 0.4f);
 
             Gizmos.color = Color.blue;
