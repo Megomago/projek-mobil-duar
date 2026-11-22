@@ -1512,7 +1512,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   timeOfDay: 16.07
-  dayLengthSeconds: 3616.7
+  dayLengthSeconds: 1200
   autoAdvance: 1
   timeScale: 1
   sunLight: {fileID: 410087040}

@@ -272,9 +272,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5e91c47a2d34f8e9c6b0d1f3a7e5c82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  explosionRadius: 35
+  explosionRadius: 20
   maxDamage: 5000
-  explosionForce: 18000
+  explosionForce: 28000
+  explosionPenetration: 28
   upwardsModifier: 0.7
   explosionMask:
     serializedVersion: 2
@@ -2812,8 +2813,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4278190080
+  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

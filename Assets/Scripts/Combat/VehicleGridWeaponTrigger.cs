@@ -74,7 +74,10 @@ public class VehicleGridWeaponTrigger : MonoBehaviour
                 {
                     _activeWeapons.Add(weapon);
                     SpawnHUD(weapon);
-}
+                }
+            }
+        }
+
         // Warmup pool sekali saat enter vehicle — hilang spike tembakan pertama
         if (ObjectPool.Instance != null)
         {
@@ -86,8 +89,6 @@ public class VehicleGridWeaponTrigger : MonoBehaviour
                     ObjectPool.Instance.Warmup(w.weaponData.muzzleFlashPrefab, 2);
                 }
             }
-        }
-    }
         }
     }
 

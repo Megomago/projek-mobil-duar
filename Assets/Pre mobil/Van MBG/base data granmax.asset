@@ -14,4 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   vehicleName: Daihatsu Grandmax
   baseMass: 1100
-  chassisArmor: 230
+  chassisArmor: 110
+  baseDragCd: 0.4
+  baseFrontalArea: 2.2
