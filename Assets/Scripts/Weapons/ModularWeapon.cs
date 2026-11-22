@@ -145,6 +145,13 @@ namespace Weapons
 
         [Header("=== AUDIO & VFX ===")]
         public AudioSource weaponAudioSource;
+
+        [Header("=== AI FIRING ===")]
+        [HideInInspector] public bool isAIControlled;
+        [Tooltip("Kalau true, reload tidak menguras ammo pool (tetap memakai reloadTime asli).")]
+        public bool useInfinitePoolForAI = false;
+        [Tooltip("Dispersi tambahan khusus AI (derajat) supaya tembakan tidak like laser.")]
+        [Min(0f)] public float aiSpreadDegrees = 0.4f;
         [Tooltip("Particle system efek kilatan laras")]
         public ParticleSystem muzzleFlash;
         #endregion
@@ -192,6 +199,17 @@ namespace Weapons
             _lutInitialized = true;
         }
         #endregion
+
+        /// <summary>
+        /// Set mode AI sekaligus audio 3D. Dipanggil EnemyWeaponFiring dari
+        /// Awake/OnEnable, jadi tidak bergantung urutan Awake antar komponen.
+        /// </summary>
+        public void SetAIControlled(bool ai)
+        {
+            isAIControlled = ai;
+            if (ai && weaponAudioSource != null)
+                weaponAudioSource.spatialBlend = 1f;
+        }
 
         private void Awake()
         {
@@ -331,7 +349,8 @@ namespace Weapons
                 }
                 else
                 {
-                    if (Input.GetMouseButtonDown(0)) PlaySound(weaponData.emptyClickSound);
+                    if (!isAIControlled && Input.GetMouseButtonDown(0))
+                        PlaySound(weaponData.emptyClickSound);
                 }
                 return;
             }
@@ -347,6 +366,7 @@ namespace Weapons
 
         private bool HasPoolAmmo()
         {
+            if (isAIControlled && useInfinitePoolForAI) return true;
             return _ownerStatsManager != null && _ownerStatsManager.totalAmmoPoints >= weaponData.ammoCostPerShot;
         }
 
@@ -409,6 +429,11 @@ namespace Weapons
                 }
             }
 
+            // Spread tambahan khusus AI. Arah peluru TETAP muzzleTransform.forward
+            // (lead sudah dihitung di AITurretAimProvider lewat rotasi laras).
+            if (isAIControlled && aiSpreadDegrees > 0f)
+                currentDispersion += aiSpreadDegrees;
+
             // Tembakkan peluru (Loop untuk Shotgun Pellet)
             for (int i = 0; i < weaponData.pelletCount; i++)
             {
@@ -429,7 +454,10 @@ namespace Weapons
             ApplyVehicleRecoil();
 
             // Efek Guncangan Kamera (Camera Shake) berdasarkan recoil
-            if (VehicleCamera.Instance != null && weaponData.cameraShakeMultiplier > 0f)
+            if (!isAIControlled
+                && HitFeedbackHUD.IsPlayerShooter(_ownerStatsManager)
+                && VehicleCamera.Instance != null
+                && weaponData.cameraShakeMultiplier > 0f)
             {
                 VehicleCamera.Instance.Shake(weaponData.GetInstanceID(), weaponData.recoilForce * weaponData.cameraShakeMultiplier, weaponData.cameraShakeDuration);
             }
@@ -712,7 +740,8 @@ namespace Weapons
             // Cek apakah pool masih cukup buat 1 peluru
             if (weaponData.ammoCostPerShot > 0 && !HasPoolAmmo())
             {
-                if (Input.GetMouseButtonDown(0)) PlaySound(weaponData.emptyClickSound);
+                if (!isAIControlled && Input.GetMouseButtonDown(0))
+                    PlaySound(weaponData.emptyClickSound);
                 return;
             }
 
@@ -744,7 +773,8 @@ namespace Weapons
                 if (_reloadTimer <= 0f)
                 {
                     // Isi magazine langsung dari pool ammo
-                    if (weaponData.ammoCostPerShot > 0 && _ownerStatsManager != null)
+                    if (weaponData.ammoCostPerShot > 0 && _ownerStatsManager != null
+                        && !(isAIControlled && useInfinitePoolForAI))
                     {
                         int shortage = weaponData.maxAmmo - currentAmmo;
                         int canAfford = Mathf.FloorToInt(_ownerStatsManager.totalAmmoPoints / weaponData.ammoCostPerShot);

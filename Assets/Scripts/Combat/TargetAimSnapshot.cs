@@ -136,9 +136,10 @@ public sealed class TargetAimSnapshot : MonoBehaviour
     /// <summary>
     /// Hitung titik tengah bodi sekali saja saat inisialisasi. Sumbernya collider
     /// bodi non-trigger; fallback ke MeshRenderer/SkinnedMeshRenderer statis.
-    /// ParticleSystemRenderer (DustTrail_*), TrailRenderer, LineRenderer, dan
-    /// child WheelEffects / ManualTurretController sengaja dikecualikan karena
-    /// bounds-nya berubah tiap frame dan dulu menyebabkan jitter bidikan.
+    /// Roda (WheelHealth), ParticleSystemRenderer (DustTrail_*), TrailRenderer,
+    /// LineRenderer, dan child ManualTurretController sengaja dikecualikan —
+    /// selain berubah tiap frame, collider roda juga menarik pusat bodi turun
+    /// sampai sejajar roda (efek AI "Dumb" menembak roda Grandmax).
     /// </summary>
     private void ComputeBodyCenterOnce()
     {
@@ -186,12 +187,17 @@ public sealed class TargetAimSnapshot : MonoBehaviour
         }
     }
 
-    /// <summary>True kalau objek berada di bawah efek roda atau turret yang bergerak.</summary>
+    /// <summary>
+    /// True kalau objek berada di bawah roda, efek roda, atau turret yang bergerak.
+    /// Collider mesh roda (fl m / fr m / ...) mengikat pusat bodi ke bawah sampai
+    /// sejajar roda — itu yang bulkan AI "Dumb" ikut menembak roda Grandmax.
+    /// </summary>
     private static bool IsUnderDynamicSource(Transform t)
     {
         if (t == null) return false;
-        return t.GetComponentInParent<WheelEffects>() != null
-            || t.GetComponentInParent<Weapons.ManualTurretController>() != null;
+        if (t.GetComponentInParent<WheelHealth>() != null) return true;
+        if (t.GetComponentInParent<WheelEffects>() != null) return true;
+        return t.GetComponentInParent<Weapons.ManualTurretController>() != null;
     }
 
     private void AddModule(Collider col, PlacedModule placed)

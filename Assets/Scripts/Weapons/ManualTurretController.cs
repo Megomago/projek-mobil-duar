@@ -103,6 +103,10 @@ namespace Weapons
         public static readonly System.Collections.Generic.List<ManualTurretController> ActiveTurrets
             = new System.Collections.Generic.List<ManualTurretController>();
 
+        /// <summary>Titik bidik hasil provider (read-only). Dipakai gate sudut EnemyWeaponFiring.</summary>
+        public Vector3 CurrentAimPoint => _currentTargetPoint;
+        public bool HasValidAim => Application.isPlaying && _currentTargetPoint != Vector3.zero;
+
         private void OnEnable()
         {
             if (!ActiveTurrets.Contains(this))

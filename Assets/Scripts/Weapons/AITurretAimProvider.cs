@@ -27,11 +27,25 @@ namespace Weapons
         [Min(0f)] public float activationDistance = 150f;
         [Min(0.05f)] public float refreshInterval = 0.3f;
 
+        [Header("=== VELOCITY LEAD ===")]
+        [Tooltip("Diisi dari weaponData.muzzleVelocity oleh EnemyWeaponFiring.")]
+        [Min(1f)] public float projectileSpeed = 800f;
+        [Tooltip("0 = tembak langsung, 1 = lead penuh. Laras fisik ikut mengarah ke depan target.")]
+        [Range(0f, 1f)] public float leadFactor = 0.6f;
+
         public bool IsActive => isActive && aiTarget != null;
+
+        /// <summary>
+        /// Titik bidik SEBELUM velocity lead, sesuai priority aktif
+        /// (Module / Wheel / Body). Dipakai EnemyWeaponFiring untuk LoS supaya
+        /// mengecek modul/roda/bodi asli, bukan titik lead di udara.
+        /// </summary>
+        public Vector3 LastRawAimPoint { get; private set; }
 
         private Transform _cachedTarget;
         private float _nextRefresh;
         private TargetAimSnapshot _snapshot;
+        private Rigidbody _targetRb;
 
         public TurretAimTarget GetAimTarget()
         {
@@ -44,6 +58,7 @@ namespace Weapons
             if (_cachedTarget != aiTarget || _snapshot == null || Time.time >= _nextRefresh)
             {
                 _snapshot = TargetAimSnapshot.EnsureOn(aiTarget);
+                _targetRb = aiTarget.GetComponentInParent<Rigidbody>();
                 _cachedTarget = aiTarget;
                 _nextRefresh = Time.time + Mathf.Max(0.05f, refreshInterval);
             }
@@ -51,25 +66,50 @@ namespace Weapons
             // Target belum punya snapshot (atau gagal di-attach): fallback aman
             // ke posisi target itu sendiri, bukan error / bukan diam.
             if (_snapshot == null)
+            {
+                LastRawAimPoint = aiTarget.position;
                 return new TurretAimTarget(aiTarget.position, TurretAimKind.Body, dist);
+            }
 
+            TurretAimTarget aim;
             switch (priority)
             {
                 case AimPriority.Module:
                     if (_snapshot.TryGetModulePoint(from, out TurretAimTarget modulePoint))
-                        return modulePoint;
-                    if (_snapshot.TryGetWheelPoint(from, out TurretAimTarget wheelFromModule))
-                        return wheelFromModule;
-                    return _snapshot.GetBodyPoint(from);
+                        aim = modulePoint;
+                    else if (_snapshot.TryGetWheelPoint(from, out TurretAimTarget wheelFromModule))
+                        aim = wheelFromModule;
+                    else
+                        aim = _snapshot.GetBodyPoint(from);
+                    break;
 
                 case AimPriority.Wheel:
                     if (_snapshot.TryGetWheelPoint(from, out TurretAimTarget wheelPoint))
-                        return wheelPoint;
-                    return _snapshot.GetBodyPoint(from);
+                        aim = wheelPoint;
+                    else
+                        aim = _snapshot.GetBodyPoint(from);
+                    break;
 
                 default:
-                    return _snapshot.GetBodyPoint(from);
+                    aim = _snapshot.GetBodyPoint(from);
+                    break;
             }
+
+            // Simpan titik asli (Module/Wheel/Body) SEBELUM lead untuk keperluan LoS.
+            LastRawAimPoint = aim.point;
+
+            // Velocity lead: laras secara fisik mengarah mendahului target yang melaju.
+            // Tidak membelokkan peluru di ModularWeapon — hanya mengubah titik bidik.
+            if (leadFactor > 0f && _targetRb != null && projectileSpeed > 0f)
+            {
+                float flightTime = Mathf.Clamp(dist / projectileSpeed, 0f, 1f);
+                aim = new TurretAimTarget(
+                    aim.point + _targetRb.velocity * (flightTime * leadFactor),
+                    aim.kind,
+                    aim.distance);
+            }
+
+            return aim;
         }
     }
 }

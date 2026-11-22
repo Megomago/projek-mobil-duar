@@ -1927,7 +1927,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hudContainer: {fileID: 0}
-  usePlayerInput: 1
+  usePlayerInput: 0
 --- !u!114 &311470256510549160
 MonoBehaviour:
   m_ObjectHideFlags: 0
