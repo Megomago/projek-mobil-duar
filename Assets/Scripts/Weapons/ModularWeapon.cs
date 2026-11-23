@@ -554,9 +554,9 @@ namespace Weapons
                                      
                 casingRb.AddForce(ejectForce, ForceMode.Impulse);
                 casingRb.AddTorque(Random.insideUnitSphere * 10f, ForceMode.Impulse);
-            }
 
-            ObjectPool.Instance.Despawn(casingRb.gameObject, 3f);
+                ObjectPool.Instance.Despawn(casingRb.gameObject, 3f);
+            }
         }
 
     private void ApplyVehicleRecoil()

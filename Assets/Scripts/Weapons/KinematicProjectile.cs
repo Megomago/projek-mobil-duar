@@ -57,7 +57,7 @@ namespace Weapons
         // PEN di-scale oleh velocity ratio: peluru lambat = penetrasi rendah
         private float EffectivePen => _pen;
 
-        private static readonly RaycastHit[] _raycastHitsBuffer = new RaycastHit[16];
+        private static readonly RaycastHit[] _raycastHitsBuffer = new RaycastHit[64];
 
         // Material cross debug hit — ZTest Always biar tembus bodi. Cross crit (orange)
         // sering spawn di DALAM mesin yang ketutup panel bodi; material depth-tested

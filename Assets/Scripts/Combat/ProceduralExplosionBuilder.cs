@@ -282,7 +282,7 @@ namespace Combat
             rise.AddKey(0f, 0f);
             rise.AddKey(0.25f, 3.5f * s);
             rise.AddKey(1f, 1.5f * s);
-            velocity.y = new ParticleSystem.MinMaxCurve(1f, rise);
+            SetVelocityCurve(velocity, rise);
 
             var limit = ps.limitVelocityOverLifetime;
             limit.enabled = true;
@@ -366,7 +366,7 @@ namespace Combat
             rise.AddKey(0f, 0f);
             rise.AddKey(0.35f, 2.2f * s);
             rise.AddKey(1f, 1.2f * s);
-            velocity.y = new ParticleSystem.MinMaxCurve(1f, rise);
+            SetVelocityCurve(velocity, rise);
 
             var size = ps.sizeOverLifetime;
             size.enabled = true;
@@ -442,7 +442,7 @@ namespace Combat
             drift.AddKey(0f, 0f);
             drift.AddKey(0.3f, 1.8f * s);
             drift.AddKey(1f, 0.6f * s); 
-            velocity.y = new ParticleSystem.MinMaxCurve(1f, drift);
+            SetVelocityCurve(velocity, drift);
 
             var limit = ps.limitVelocityOverLifetime;
             limit.enabled = true;
@@ -644,6 +644,22 @@ namespace Combat
             renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.material = mat;
             return ps;
+        }
+
+        /// <summary>
+        /// Unity mewajibkan ketiga axis velocityOverLifetime punya mode yang SAMA.
+        /// Kalau hanya Y yang di-set ke Curve, X/Z tetap Constant dan Console spam:
+        /// "Particle Velocity curves must all be in the same mode".
+        /// </summary>
+        private static void SetVelocityCurve(
+            ParticleSystem.VelocityOverLifetimeModule velocity, AnimationCurve curve)
+        {
+            AnimationCurve zero = new AnimationCurve(
+                new Keyframe(0f, 0f), new Keyframe(1f, 0f));
+
+            velocity.x = new ParticleSystem.MinMaxCurve(1f, zero);
+            velocity.y = new ParticleSystem.MinMaxCurve(1f, curve);
+            velocity.z = new ParticleSystem.MinMaxCurve(1f, zero);
         }
 
         private static Gradient MakeGradient(GradientColorKey[] colors, GradientAlphaKey[] alphas)

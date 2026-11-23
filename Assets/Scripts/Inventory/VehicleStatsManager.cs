@@ -419,6 +419,7 @@ public class VehicleStatsManager : MonoBehaviour
         currentChassisArmor = baseData.chassisArmor;
         currentPowerConsumption = 0f;
         currentPowerGeneration = 0f;
+        currentMaxOutput = 0f;
         _enginePowerGeneration = 0f;
         totalLampPower = 0f;
         float oldBatteryCapacity = currentBatteryCapacity;
