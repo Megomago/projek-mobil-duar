@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 4199449605584765369}
   - component: {fileID: 4923257364953171052}
   - component: {fileID: 2779828849544394750}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: fl m
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -101,7 +101,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 0.21998382, y: 0.5996193, z: 0.59961927}
   m_Center: {x: 0.0004270412, y: -0.000027924776, z: -0.00055910647}
@@ -798,7 +798,7 @@ GameObject:
   - component: {fileID: 953673875010765795}
   - component: {fileID: 3137711543405633546}
   - component: {fileID: 3174843981541644542}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: rr m
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -887,7 +887,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 0.21998382, y: 0.5996193, z: 0.59961927}
   m_Center: {x: -0.0004270412, y: -0.000027924776, z: -0.0005591661}
@@ -1159,7 +1159,7 @@ Rigidbody:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_ImplicitCom: 0
+  m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
   m_IsKinematic: 0
@@ -2146,7 +2146,7 @@ GameObject:
   - component: {fileID: 8019999960901443620}
   - component: {fileID: 6507632084665749608}
   - component: {fileID: 7399856153023672645}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: rl m
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2235,7 +2235,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 0.21998382, y: 0.5996193, z: 0.59961927}
   m_Center: {x: 0.0004270412, y: -0.000027924776, z: -0.0005591661}
@@ -2374,7 +2374,6 @@ GameObject:
   - component: {fileID: 5941092681032020249}
   - component: {fileID: 5177127607435049852}
   - component: {fileID: 6103302654865355803}
-  - component: {fileID: 755055071623051262}
   - component: {fileID: 8778314359102111715}
   m_Layer: 0
   m_Name: body
@@ -2457,27 +2456,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &755055071623051262
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8045902814289580102}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 0
-  serializedVersion: 3
-  m_Size: {x: 1.12, y: 0.6643429, z: 3.5925884}
-  m_Center: {x: 0, y: 0.7060423, z: -0.26832485}
 --- !u!64 &8778314359102111715
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -2512,7 +2490,7 @@ GameObject:
   - component: {fileID: 9171883839868683632}
   - component: {fileID: 1014757050017761619}
   - component: {fileID: 3224866493996792144}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: fr m
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2601,7 +2579,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 0.21998382, y: 0.5996193, z: 0.59961927}
   m_Center: {x: -0.0004270412, y: -0.000027924776, z: -0.00055910647}
@@ -2616,7 +2594,7 @@ GameObject:
   - component: {fileID: 452383983708169123}
   - component: {fileID: 6144044629192672834}
   - component: {fileID: 5932279255782085389}
-  m_Layer: 8
+  m_Layer: 0
   m_Name: mesin
   m_TagString: Untagged
   m_Icon: {fileID: 0}
