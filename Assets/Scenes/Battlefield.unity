@@ -2328,7 +2328,7 @@ MonoBehaviour:
   brain: {fileID: 938345192}
   turret: {fileID: 10029273}
   weapon: {fileID: 561213794}
-  fireRange: 120
+  fireRange: 150
   maxFireAngle: 6
   losInterval: 0.15
   losMask:

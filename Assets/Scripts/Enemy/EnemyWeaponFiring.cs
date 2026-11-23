@@ -15,7 +15,8 @@ public class EnemyWeaponFiring : MonoBehaviour
     public ModularWeapon weapon;
 
     [Header("=== GATE 1: JARAK ===")]
-    [Min(1f)] public float fireRange = 120f;
+    [Tooltip("Samakan dengan detectionRange/aiActivationDistance supaya tidak ada band 'ngarah tapi tidak menembak'.")]
+    [Min(1f)] public float fireRange = 150f;
 
     [Header("=== GATE 2: SUDUT LARAS ===")]
     [Tooltip("Toleransi untuk mode Module/Wheel (bidik bagian spesifik).")]
@@ -40,8 +41,8 @@ public class EnemyWeaponFiring : MonoBehaviour
     public bool infinitePool = true;
 
     [Header("=== DEBUG ===")]
-    [Tooltip("Sementara true supaya log gate langsung keluar untuk debugging.")]
-    public bool debugFiring = true;
+    [Tooltip("Aktifkan sementara kalau perlu melihat gate mana yang menahan tembakan.")]
+    public bool debugFiring = false;
 
     private enum FiringState
     {
@@ -60,11 +61,16 @@ public class EnemyWeaponFiring : MonoBehaviour
     private bool _losClear;
     private float _nextDebugLog;
 
-    private void LogBlock(string gate)
+    private void LogBlock(string tag, string detail = "")
     {
         if (!debugFiring || Time.time < _nextDebugLog) return;
         _nextDebugLog = Time.time + 0.5f;
-        Debug.Log($"[EnemyFiring] {gameObject.name} BLOCK:{gate}");
+
+        string ammo = weapon != null
+            ? $"ammo={weapon.currentAmmo} reload={weapon.IsReloading()}"
+            : "weapon=null";
+        Debug.Log(
+            $"[EnemyFiring] {gameObject.name} {tag} | state={_state} los={_losClear} {ammo} {detail}");
     }
 
     private void Awake()
@@ -164,7 +170,7 @@ public class EnemyWeaponFiring : MonoBehaviour
         // GATE 1
         if (targetDist > fireRange)
         {
-            LogBlock("range");
+            LogBlock("BLOCK:range", $"dist={targetDist:F1} limit={fireRange:F1}");
             ForceStop();
             return;
         }
@@ -172,7 +178,7 @@ public class EnemyWeaponFiring : MonoBehaviour
         // GATE 2
         if (!turret.HasValidAim)
         {
-            LogBlock("no-aim");
+            LogBlock("BLOCK:no-aim");
             ForceStop();
             return;
         }
@@ -191,9 +197,10 @@ public class EnemyWeaponFiring : MonoBehaviour
         }
 
         Vector3 toAim = referencePoint - muzzle;
-        if (toAim.sqrMagnitude < 0.0001f || Vector3.Angle(muzzleForward, toAim) > angleLimit)
+        float angle = Vector3.Angle(muzzleForward, toAim);
+        if (toAim.sqrMagnitude < 0.0001f || angle > angleLimit)
         {
-            LogBlock("angle");
+            LogBlock("BLOCK:angle", $"angle={angle:F1} limit={angleLimit:F1}");
             ForceStop();
             return;
         }
@@ -206,7 +213,7 @@ public class EnemyWeaponFiring : MonoBehaviour
         }
         if (!_losClear)
         {
-            LogBlock("los");
+            LogBlock("BLOCK:los", $"dist={targetDist:F1}");
             ForceStop();
             return;
         }
@@ -221,6 +228,7 @@ public class EnemyWeaponFiring : MonoBehaviour
                 break;
 
             case FiringState.Acquiring:
+                LogBlock("ACQUIRE", $"left={(_stateUntil - Time.time):F1}");
                 ForceStop();
                 if (Time.time >= _stateUntil)
                 {
@@ -238,11 +246,13 @@ public class EnemyWeaponFiring : MonoBehaviour
                 }
                 else
                 {
+                    LogBlock("FIRE", $"dist={targetDist:F1}");
                     weapon.TryFire();
                 }
                 break;
 
             case FiringState.Pause:
+                LogBlock("PAUSE", $"left={(_stateUntil - Time.time):F1}");
                 ForceStop();
                 if (Time.time >= _stateUntil)
                 {
@@ -276,12 +286,20 @@ public class EnemyWeaponFiring : MonoBehaviour
     }
 
     /// <summary>
-    /// Raycast moncong → pusat bodi target. Cari HIT TERDEKAT yang valid setelah
-    /// melewati collider laras/turret sendiri. Hit target = clear; hit bodi sendiri,
-    /// AI lain, atau obstacle = blocked. Tidak lagi mengabaikan hit target lalu
-    /// memeriksa tanah/kolong di belakangnya.
+    /// Kompromi antara 1 titik (terlalu sensitif) dan 3 titik (terlalu longgar):
+    /// cek titik bidik asli dulu, lalu satu titik cadangan di bodi + 0,8 m.
+    /// Pivot kendaraan (di permukaan tanah) sengaja tidak dipakai supaya AI tetap
+    /// menembak ke bodi, bukan ke kolong.
     /// </summary>
     private bool CheckLineOfSight(Vector3 origin, Vector3 targetPos, Transform target, float targetDist)
+    {
+        if (HasClearRay(origin, targetPos, target)) return true;
+        if (HasClearRay(origin, target.position + Vector3.up * 0.8f, target)) return true;
+
+        return false;
+    }
+
+    private bool HasClearRay(Vector3 origin, Vector3 targetPos, Transform target)
     {
         Vector3 dir = targetPos - origin;
         if (dir.sqrMagnitude < 0.0001f) return true;
@@ -302,8 +320,12 @@ public class EnemyWeaponFiring : MonoBehaviour
             Transform hitTransform = hit.transform;
 
             // Collider laras/senjata sendiri tidak boleh memblokir.
-            if (turret.turretBase != null && hitTransform.IsChildOf(turret.turretBase)) continue;
-            if (turret.gunBarrel != null && hitTransform.IsChildOf(turret.gunBarrel)) continue;
+            if (turret != null && turret.turretBase != null && hitTransform.IsChildOf(turret.turretBase)) continue;
+            if (turret != null && turret.gunBarrel != null && hitTransform.IsChildOf(turret.gunBarrel)) continue;
+
+            // Muzzle sering berada di dalam bodi sendiri — jangan anggap sebagai
+            // penghalang kalau jaraknya sangat dekat.
+            if (hitTransform.root == transform.root && hit.distance < 0.5f) continue;
 
             if (hit.distance < bestDistance)
             {
@@ -313,15 +335,14 @@ public class EnemyWeaponFiring : MonoBehaviour
             }
         }
 
-        // Tidak ada hit apa pun → jalan bersih.
         if (!hasClosest) return true;
 
         Transform closestRoot = closest.transform.root;
 
-        // Hit terdekat adalah target → target terlihat jelas, jangan cek objek di belakangnya.
+        // Target kena duluan → jelas terlihat.
         if (closestRoot == target.root) return true;
 
-        // Bodi kendaraan sendiri tetap memblokir.
+        // Bodi kendaraan sendiri tetap memblokir (kecuali sudah dilewati di atas).
         if (closestRoot == transform.root) return false;
 
         // Sesama AI tidak boleh ditembak.
