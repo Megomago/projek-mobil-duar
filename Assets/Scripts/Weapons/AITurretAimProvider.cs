@@ -98,9 +98,11 @@ namespace Weapons
             // Simpan titik asli (Module/Wheel/Body) SEBELUM lead untuk keperluan LoS.
             LastRawAimPoint = aim.point;
 
-            // Velocity lead: laras secara fisik mengarah mendahului target yang melaju.
-            // Tidak membelokkan peluru di ModularWeapon — hanya mengubah titik bidik.
-            if (leadFactor > 0f && _targetRb != null && projectileSpeed > 0f)
+            // Velocity lead HANYA untuk Module / Wheel. Mode Dumb sengaja bidik
+            // chassis/bodi langsung — titik lead di depan mobil sering membuat
+            // gate sudut menahan tembakan padahal laras sudah mengarah ke mobil.
+            if (priority != AimPriority.Dumb
+                && leadFactor > 0f && _targetRb != null && projectileSpeed > 0f)
             {
                 float flightTime = Mathf.Clamp(dist / projectileSpeed, 0f, 1f);
                 aim = new TurretAimTarget(

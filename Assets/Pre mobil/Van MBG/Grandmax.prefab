@@ -99,9 +99,9 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.21998382, y: 0.5996193, z: 0.59961927}
   m_Center: {x: 0.0004270412, y: -0.000027924776, z: -0.00055910647}
@@ -885,9 +885,9 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.21998382, y: 0.5996193, z: 0.59961927}
   m_Center: {x: -0.0004270412, y: -0.000027924776, z: -0.0005591661}
@@ -1112,9 +1112,9 @@ GameObject:
   - component: {fileID: 7622050489055512228}
   - component: {fileID: -5248754255226824073}
   - component: {fileID: 5787838988388702711}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Grandmax
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -2233,9 +2233,9 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.21998382, y: 0.5996193, z: 0.59961927}
   m_Center: {x: 0.0004270412, y: -0.000027924776, z: -0.0005591661}
@@ -2577,9 +2577,9 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.21998382, y: 0.5996193, z: 0.59961927}
   m_Center: {x: -0.0004270412, y: -0.000027924776, z: -0.00055910647}

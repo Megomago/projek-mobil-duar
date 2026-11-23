@@ -508,6 +508,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6033078704653034807}
   - component: {fileID: 6005016139528942977}
+  - component: {fileID: 6393466194796849405}
   m_Layer: 0
   m_Name: bensin
   m_TagString: Untagged
@@ -524,7 +525,7 @@ Transform:
   m_GameObject: {fileID: 3035875516564612803}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.55452865, y: -0.6595793, z: 0.48756886}
+  m_LocalPosition: {x: -0.1, y: 0.679, z: -0.948}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -564,10 +565,32 @@ MonoBehaviour:
   explosionRadius: 5
   explosionForce: 500
   explosionPenetration: 28
-  explosionVFXPrefab: {fileID: 0}
+  explosionVFXPrefab: {fileID: 3330918266733791263, guid: 9b59fcb2a61a1d5498b8231db5ceed58,
+    type: 3}
   explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}
   destroyedPrefab: {fileID: 0}
+--- !u!65 &6393466194796849405
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3035875516564612803}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 0.39600706, z: 0.7157049}
+  m_Center: {x: 0, y: -0.30199647, z: 0.14214754}
 --- !u!1 &3239779108437051070
 GameObject:
   m_ObjectHideFlags: 0
@@ -825,6 +848,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2751257163452263495}
   - component: {fileID: 7378671912085556794}
+  - component: {fileID: 8645836890307677483}
   m_Layer: 0
   m_Name: Mesin
   m_TagString: Untagged
@@ -841,7 +865,7 @@ Transform:
   m_GameObject: {fileID: 4536949923227703494}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.55452865, y: -0.6595793, z: 0.48756886}
+  m_LocalPosition: {x: 0.025, y: 0.468, z: 1.63}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -881,10 +905,32 @@ MonoBehaviour:
   explosionRadius: 5
   explosionForce: 500
   explosionPenetration: 28
-  explosionVFXPrefab: {fileID: 0}
+  explosionVFXPrefab: {fileID: 3330918266733791263, guid: 9b59fcb2a61a1d5498b8231db5ceed58,
+    type: 3}
   explosionVFXDespawnTime: 0
-  explosionSFX: {fileID: 0}
+  explosionSFX: {fileID: 8300000, guid: 2a2d68cc9590fd644a6431b74d1537bd, type: 3}
   destroyedPrefab: {fileID: 0}
+--- !u!65 &8645836890307677483
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4536949923227703494}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.66, y: 0.41519666, z: 1.1375437}
+  m_Center: {x: 0, y: 0.11946857, z: -0.06877184}
 --- !u!1 &4752421555681763396
 GameObject:
   m_ObjectHideFlags: 0

@@ -18,8 +18,10 @@ public class EnemyWeaponFiring : MonoBehaviour
     [Min(1f)] public float fireRange = 120f;
 
     [Header("=== GATE 2: SUDUT LARAS ===")]
-    [Tooltip("Tembakan ditahan kalau laras masih menyusul aim point.")]
+    [Tooltip("Toleransi untuk mode Module/Wheel (bidik bagian spesifik).")]
     [Min(0f)] public float maxFireAngle = 6f;
+    [Tooltip("Toleransi untuk mode Dumb: cukup laras mengarah ke bodi mobil.")]
+    [Min(0f)] public float dumbFireAngle = 30f;
 
     [Header("=== GATE 3: LINE OF SIGHT ===")]
     [Min(0.05f)] public float losInterval = 0.15f;
@@ -37,6 +39,10 @@ public class EnemyWeaponFiring : MonoBehaviour
     [Tooltip("Reload tetap memakai weaponData.reloadTime, hanya pool yang tidak dikuras.")]
     public bool infinitePool = true;
 
+    [Header("=== DEBUG ===")]
+    [Tooltip("Sementara true supaya log gate langsung keluar untuk debugging.")]
+    public bool debugFiring = true;
+
     private enum FiringState
     {
         Idle,
@@ -52,6 +58,14 @@ public class EnemyWeaponFiring : MonoBehaviour
     private readonly RaycastHit[] _losBuffer = new RaycastHit[32];
     private float _nextLosCheck;
     private bool _losClear;
+    private float _nextDebugLog;
+
+    private void LogBlock(string gate)
+    {
+        if (!debugFiring || Time.time < _nextDebugLog) return;
+        _nextDebugLog = Time.time + 0.5f;
+        Debug.Log($"[EnemyFiring] {gameObject.name} BLOCK:{gate}");
+    }
 
     private void Awake()
     {
@@ -103,6 +117,7 @@ public class EnemyWeaponFiring : MonoBehaviour
         reactionDelayMax = Mathf.Max(reactionDelayMax, reactionDelayMin);
         burstMax = Mathf.Max(burstMax, burstMin);
         pauseMax = Mathf.Max(pauseMax, pauseMin);
+        dumbFireAngle = Mathf.Max(dumbFireAngle, maxFireAngle);
     }
 
     private void Update()
@@ -116,6 +131,7 @@ public class EnemyWeaponFiring : MonoBehaviour
         Transform target = brain.CurrentTarget;
         if (target == null || !target.gameObject.activeInHierarchy)
         {
+            LogBlock("no-target");
             _trackedTarget = null;
             _state = FiringState.Idle;
             ForceStop();
@@ -148,6 +164,7 @@ public class EnemyWeaponFiring : MonoBehaviour
         // GATE 1
         if (targetDist > fireRange)
         {
+            LogBlock("range");
             ForceStop();
             return;
         }
@@ -155,13 +172,28 @@ public class EnemyWeaponFiring : MonoBehaviour
         // GATE 2
         if (!turret.HasValidAim)
         {
+            LogBlock("no-aim");
             ForceStop();
             return;
         }
 
-        Vector3 toAim = turret.CurrentAimPoint - muzzle;
-        if (toAim.sqrMagnitude < 0.0001f || Vector3.Angle(muzzleForward, toAim) > maxFireAngle)
+        // Module/Wheel → pakai titik bidik presisi. Dumb → cukup arah ke bodi
+        // (tanpa lead) dengan toleransi lebih longgar.
+        Vector3 referencePoint = turret.CurrentAimPoint;
+        float angleLimit = maxFireAngle;
+
+        if (turret.aiAimProvider != null
+            && turret.aiAimProvider.priority == AITurretAimProvider.AimPriority.Dumb)
         {
+            Vector3 raw = turret.aiAimProvider.LastRawAimPoint;
+            if (raw != Vector3.zero) referencePoint = raw;
+            angleLimit = dumbFireAngle;
+        }
+
+        Vector3 toAim = referencePoint - muzzle;
+        if (toAim.sqrMagnitude < 0.0001f || Vector3.Angle(muzzleForward, toAim) > angleLimit)
+        {
+            LogBlock("angle");
             ForceStop();
             return;
         }
@@ -174,6 +206,7 @@ public class EnemyWeaponFiring : MonoBehaviour
         }
         if (!_losClear)
         {
+            LogBlock("los");
             ForceStop();
             return;
         }
