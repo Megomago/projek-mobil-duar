@@ -16,7 +16,7 @@ using UnityEngine.SceneManagement;
 [DisallowMultipleComponent]
 public class BattlefieldXRay : MonoBehaviour
 {
-    private const string TARGET_SCENE = "Battlefield";
+    private static readonly string[] TARGET_SCENES = { "Battlefield", "Corpbattlefield" };
     private const string MODULE_LAYER_NAME = "PlacedModule";
 
     [Header("=== SETTINGS ===")]
@@ -47,7 +47,7 @@ public class BattlefieldXRay : MonoBehaviour
 
     private static void RefreshForScene(string sceneName)
     {
-        if (sceneName == TARGET_SCENE)
+        if (System.Array.IndexOf(TARGET_SCENES, sceneName) >= 0)
         {
             if (_instance == null)
             {

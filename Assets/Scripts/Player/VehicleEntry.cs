@@ -131,6 +131,18 @@ public class VehicleEntry : MonoBehaviour
         #endif
     }
 
+    /// <summary>
+    /// Dipanggil BattlefieldManager setelah spawn di scene tujuan supaya player
+    /// tetap berada di dalam mobil (transisi seamless, misal lewat badai debu).
+    /// </summary>
+    public void ForceEnter(PlayerController player)
+    {
+        if (player == null) return;
+        _player = player;
+        _playerInRange = true;
+        EnterVehicle();
+    }
+
     public void ExitVehicle()
     {
         if (!_isOccupied) return;

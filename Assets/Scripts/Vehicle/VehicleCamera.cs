@@ -56,10 +56,30 @@ public class VehicleCamera : MonoBehaviour
         target = newTarget;
     }
 
+    /// <summary>
+    /// Dipakai saat pindah scene supaya sudut pandang kamera tetap sama
+    /// (currentX/currentY tidak ikut terbawa kalau instance kamera baru).
+    /// </summary>
+    public void SetTarget(Transform newTarget, float yaw, float pitch)
+    {
+        target = newTarget;
+        currentX = yaw;
+        currentY = Mathf.Clamp(pitch, -35f, 60f);
+    }
+
+    public float CurrentYaw { get { return currentX; } }
+    public float CurrentPitch { get { return currentY; } }
+
     private void Awake()
     {
         Instance = this;
         _noiseSeed = Random.value * 100f; // Seed acak biar polanya gak ngebosenin
+    }
+
+    private void OnDestroy()
+    {
+        // Jangan tinggalkan instance yang sudah hancur saat pindah scene.
+        if (Instance == this) Instance = null;
     }
 
     private void Update()

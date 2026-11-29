@@ -92,6 +92,32 @@ public class EngineAudio : MonoBehaviour
             _prevEngineRunning = _vc.engineRunning;
     }
 
+    /// <summary>
+    /// Dipanggil setelah engine di-set dari handoff lintas scene supaya suara
+    /// starter tidak tersiar padahal mesin sudah menyala sejak awal.
+    /// </summary>
+    public void SyncEngineState()
+    {
+        if (_vc == null) _vc = GetComponent<VehicleController>();
+        if (_vc == null) return;
+
+        _prevEngineRunning = _vc.engineRunning;
+        if (!_vc.engineRunning || engineAudioSource == null) return;
+
+        // Langsung set pitch/volume target (tanpa fade dari 0) supaya suara
+        // mesin nggak putus saat transisi scene.
+        if (!engineAudioSource.isPlaying)
+        {
+            engineAudioSource.volume = 0f;
+            engineAudioSource.Play();
+        }
+        float rpmNorm = Mathf.Clamp01(_vc.currentRPM / Mathf.Max(1f, _vc.engine.maxRPM));
+        engineAudioSource.pitch = Mathf.Lerp(minPitch, maxPitch, rpmNorm);
+        engineAudioSource.volume = Mathf.Clamp(
+            Mathf.Lerp(idleVolume, maxVolume, rpmNorm) + _vc.throttleInput * 0.15f,
+            idleVolume, maxVolume);
+    }
+
     private void Update()
     {
         if (engineAudioSource == null) return;
@@ -125,7 +151,7 @@ public class EngineAudio : MonoBehaviour
             engineAudioSource.Play();
         }
 
-        float rpmNorm = Mathf.Clamp01(_vc.currentRPM / _vc.engine.maxRPM);
+        float rpmNorm = Mathf.Clamp01(_vc.currentRPM / Mathf.Max(1f, _vc.engine.maxRPM));
         engineAudioSource.pitch  = Mathf.Lerp(minPitch, maxPitch, rpmNorm);
         
         float baseVolume = Mathf.Lerp(idleVolume, maxVolume, rpmNorm);

@@ -122,11 +122,6 @@ namespace C4
             _decayRate = _intensity / Mathf.Max(0.01f, shakeDuration);
         }
 
-        // ------------------------------------------------------------------
-        // AUTO-ATTACH
-        // Pasang sendiri ke Main Camera supaya tidak perlu drag komponen
-        // manual di scene. Tetap aman kalau komponen sudah dipasang.
-        // ------------------------------------------------------------------
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {

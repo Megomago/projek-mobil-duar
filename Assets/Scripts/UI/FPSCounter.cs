@@ -8,7 +8,7 @@ using TMPro;
 /// </summary>
 public class FPSCounter : MonoBehaviour
 {
-    private const string TARGET_SCENE = "Battlefield";
+    private static readonly string[] TARGET_SCENES = { "Battlefield", "Corpbattlefield" };
 
     [Header("=== SETTINGS ===")]
     [Tooltip("Interval refresh tampilan (detik) — kecil = responsif, besar = angka stabil")]
@@ -36,7 +36,7 @@ public class FPSCounter : MonoBehaviour
 
     private static void RefreshForScene(string sceneName)
     {
-        if (sceneName == TARGET_SCENE)
+        if (System.Array.IndexOf(TARGET_SCENES, sceneName) >= 0)
         {
             if (_instance == null)
             {
