@@ -32,6 +32,11 @@ public static class SceneHandoff
     public static float InputHorizontal;
     public static float InputHandbrake;
 
+    // Audio handoff (2D bridge → 3D EngineAudio di scene tujuan)
+    public static EngineAudio ActiveEngineAudio;
+    public static int EngineAudioTimeSamples;
+    public static AudioClip EngineAudioClip;
+
     public static void CaptureFromScene()
     {
         Reset();
@@ -93,6 +98,11 @@ public static class SceneHandoff
         InputVertical = Input.GetAxis("Vertical");
         InputHorizontal = Input.GetAxis("Horizontal");
         InputHandbrake = Input.GetKey(KeyCode.Space) ? 1f : 0f;
+
+        ActiveEngineAudio = vehicle.GetComponent<EngineAudio>();
+        EngineAudioTimeSamples = -1;
+        EngineAudioClip = ActiveEngineAudio != null && ActiveEngineAudio.engineAudioSource != null
+            ? ActiveEngineAudio.engineAudioSource.clip : null;
     }
 
     public static void Reset()
@@ -115,5 +125,8 @@ public static class SceneHandoff
         InputVertical = 0f;
         InputHorizontal = 0f;
         InputHandbrake = 0f;
+        ActiveEngineAudio = null;
+        EngineAudioTimeSamples = -1;
+        EngineAudioClip = null;
     }
 }

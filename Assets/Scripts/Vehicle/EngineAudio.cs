@@ -38,6 +38,24 @@ public class EngineAudio : MonoBehaviour
     private float _fadeSpeed = 2.5f;
     private bool _prevEngineRunning;
 
+    [Tooltip("Dipakai transisi badai: 1 = normal, 0 = source mobil di-mute sementara.")]
+    [HideInInspector] public float volumeMultiplier = 1f;
+
+    // Selama window ini Update() tidak menulis volume (crossfade dipegang SandstormTransition).
+    private float _handoffUntil;
+
+    /// <summary>Volume target mentah sebelum multiplier/penghalus (dipakai bridge untuk mirror).</summary>
+    public float CurrentTargetVolume
+    {
+        get
+        {
+            if (_vc == null || engineAudioSource == null || !_vc.engineRunning) return 0f;
+            float rpmNorm = Mathf.Clamp01(_vc.currentRPM / Mathf.Max(1f, _vc.engine.maxRPM));
+            return Mathf.Clamp(Mathf.Lerp(idleVolume, maxVolume, rpmNorm)
+                               + _vc.throttleInput * 0.15f, idleVolume, maxVolume);
+        }
+    }
+
     private void Awake()
     {
         _vc = GetComponent<VehicleController>();
@@ -96,7 +114,13 @@ public class EngineAudio : MonoBehaviour
     /// Dipanggil setelah engine di-set dari handoff lintas scene supaya suara
     /// starter tidak tersiar padahal mesin sudah menyala sejak awal.
     /// </summary>
-    public void SyncEngineState()
+    /// <summary>
+    /// Dipanggil BattlefieldManager setelah handoff. timeSamples/clip diambil
+    /// dari audio bridge supaya waveform tidak restart dari 0 saat scene ganti.
+    /// suppressUpdate = true saat bridge sedang crossfade (SandstormTransition
+    /// yang mengatur volume lewat SetHandoffVolume).
+    /// </summary>
+    public void SyncEngineState(int timeSamples = -1, AudioClip clipOverride = null, bool suppressUpdate = false)
     {
         if (_vc == null) _vc = GetComponent<VehicleController>();
         if (_vc == null) return;
@@ -104,18 +128,49 @@ public class EngineAudio : MonoBehaviour
         _prevEngineRunning = _vc.engineRunning;
         if (!_vc.engineRunning || engineAudioSource == null) return;
 
-        // Langsung set pitch/volume target (tanpa fade dari 0) supaya suara
-        // mesin nggak putus saat transisi scene.
+        if (clipOverride != null && engineAudioSource.clip != clipOverride)
+            engineAudioSource.clip = clipOverride;
+
         if (!engineAudioSource.isPlaying)
         {
             engineAudioSource.volume = 0f;
             engineAudioSource.Play();
         }
+
+        // Set timeSamples SETELAH Play() — kalau sebelum, Unity reset ke 0.
+        if (timeSamples >= 0 && engineAudioSource.clip != null)
+        {
+            int total = engineAudioSource.clip.samples;
+            engineAudioSource.timeSamples = total > 0 ? timeSamples % total : 0;
+        }
+
         float rpmNorm = Mathf.Clamp01(_vc.currentRPM / Mathf.Max(1f, _vc.engine.maxRPM));
         engineAudioSource.pitch = Mathf.Lerp(minPitch, maxPitch, rpmNorm);
-        engineAudioSource.volume = Mathf.Clamp(
-            Mathf.Lerp(idleVolume, maxVolume, rpmNorm) + _vc.throttleInput * 0.15f,
-            idleVolume, maxVolume);
+
+        if (suppressUpdate)
+        {
+            _handoffUntil = Time.unscaledTime + 0.6f;
+            engineAudioSource.volume = 0f; // crossfade bridge yang naikkan
+        }
+        else
+        {
+            _handoffUntil = 0f;
+            engineAudioSource.volume = CurrentTargetVolume * volumeMultiplier;
+        }
+    }
+
+    /// <summary>Dipanggil SandstormTransition tiap frame saat crossfade bridge → 3D.</summary>
+    public void SetHandoffVolume(float volume)
+    {
+        if (engineAudioSource == null) return;
+        engineAudioSource.volume = volume;
+        _handoffUntil = Time.unscaledTime + 0.1f;
+    }
+
+    /// <summary>Selesai crossfade — kembalikan kontrol volume ke Update().</summary>
+    public void EndHandoff()
+    {
+        _handoffUntil = 0f;
     }
 
     private void Update()
@@ -153,10 +208,12 @@ public class EngineAudio : MonoBehaviour
 
         float rpmNorm = Mathf.Clamp01(_vc.currentRPM / Mathf.Max(1f, _vc.engine.maxRPM));
         engineAudioSource.pitch  = Mathf.Lerp(minPitch, maxPitch, rpmNorm);
-        
-        float baseVolume = Mathf.Lerp(idleVolume, maxVolume, rpmNorm);
-        float throttleBoost = _vc.throttleInput * 0.15f; 
-        
-        engineAudioSource.volume = Mathf.Lerp(engineAudioSource.volume, Mathf.Clamp(baseVolume + throttleBoost, idleVolume, maxVolume), Time.deltaTime * _fadeSpeed * 2f);
+
+        // Jangan menimpa volume yang sedang di-crossfade SandstormTransition.
+        if (Time.unscaledTime < _handoffUntil) return;
+
+        float target = CurrentTargetVolume * volumeMultiplier;
+        engineAudioSource.volume = Mathf.Lerp(engineAudioSource.volume, target,
+                                              Time.deltaTime * _fadeSpeed * 2f);
     }
 }

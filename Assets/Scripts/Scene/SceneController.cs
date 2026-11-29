@@ -50,18 +50,33 @@ public class SceneController : MonoBehaviour
                   + " busy=" + (SandstormTransition.Instance != null && SandstormTransition.Instance.IsBusy));
         #endif
 
-        if (SandstormTransition.Instance != null && SandstormTransition.Instance.IsBusy)
+        // Lepas cursor SEBELUM apa pun, supaya VehicleCamera nggak sempat
+        // mengunci lagi di frame yang sama (jalur busy maupun normal).
+        PrepareGarageCursor();
+
+        SandstormTransition storm = SandstormTransition.Instance;
+        if (storm != null && (storm.IsBusy || storm.HasPendingSceneLoad))
         {
-            SandstormTransition.Instance.Abort("Garasi 2");
+            storm.Abort("Garasi 2");
             return; // Abort yang akan load garasi setelah pending scene selesai
         }
 
         GoToGarasi();
     }
 
+    private static void PrepareGarageCursor()
+    {
+        VehicleCamera.SuppressCursorLock = true;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
     // Fungsi ini dipanggil dari Button 1 di scene Garasi
     public void GoToBattlefield()
     {
+        // ESC/UI yang dobel jangan sampai mengantri load scene yang sama.
+        if (SceneManager.GetActiveScene().name == battlefieldSceneName) return;
+
         #if UNITY_EDITOR
         Debug.Log("Pindah ke scene: " + battlefieldSceneName);
         #endif
@@ -71,13 +86,21 @@ public class SceneController : MonoBehaviour
     // Fungsi ini dipanggil untuk kembali ke Garasi (bisa dipanggil via UI Button custom)
     public void GoToGarasi()
     {
+        // Kalau sudah di garasi, cukup lepas cursor — jangan reload scene yang
+        // sama (source load dobel inilah yang bikin ESC mati setelah beberapa
+        // kali pindah scene).
+        if (SceneManager.GetActiveScene().name == garasiSceneName)
+        {
+            PrepareGarageCursor();
+            return;
+        }
+
         #if UNITY_EDITOR
         Debug.Log("Kembali ke scene: " + garasiSceneName);
         #endif
         
         // Buka kembali kursor agar bisa klik UI di Garasi
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        PrepareGarageCursor();
 
         // Bisa juga menggunakan SceneManager.LoadScene(0) jika Garasi ada di index 0 pada Build Settings
         SceneManager.LoadScene(garasiSceneName);

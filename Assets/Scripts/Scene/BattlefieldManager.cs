@@ -43,6 +43,8 @@ namespace Weapons
             public float inputVertical;
             public float inputHorizontal;
             public float inputHandbrake;
+            public int audioSamples;
+            public AudioClip audioClip;
             public bool entered;
         }
         private SeamlessState _seamless;
@@ -129,7 +131,9 @@ namespace Weapons
                     cameraPitch = SceneHandoff.CameraPitch,
                     inputVertical = SceneHandoff.InputVertical,
                     inputHorizontal = SceneHandoff.InputHorizontal,
-                    inputHandbrake = SceneHandoff.InputHandbrake
+                    inputHandbrake = SceneHandoff.InputHandbrake,
+                    audioSamples = SceneHandoff.EngineAudioTimeSamples,
+                    audioClip = SceneHandoff.EngineAudioClip
                 };
                 StartCoroutine(ApplySeamlessNextFrame());
                 StartCoroutine(KeepSeamlessGuards());
@@ -247,7 +251,14 @@ namespace Weapons
             vc.steerInput = s.steer;
 
             EngineAudio audio = s.vehicle.GetComponent<EngineAudio>();
-            if (audio != null) audio.SyncEngineState();
+            if (audio != null)
+            {
+                bool bridgeActive = SandstormTransition.Instance != null
+                                 && SandstormTransition.Instance.IsAudioBridgeActive;
+                audio.SyncEngineState(s.audioSamples, s.audioClip, bridgeActive);
+                if (bridgeActive)
+                    SandstormTransition.Instance.NotifyDestinationAudioReady(audio);
+            }
 
             // Dudukkan player di kursi driver (camera, HUD, turret langsung aktif).
             if (!s.entered)

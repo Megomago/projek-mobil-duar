@@ -5,6 +5,12 @@ public class VehicleCamera : MonoBehaviour
 {
     public static VehicleCamera Instance { get; private set; }
 
+    /// <summary>
+    /// Set saat mau pindah scene (ESC → garasi). Mencegah Update() mengunci
+    /// cursor lagi setelah SceneController sudah melepasnya.
+    /// </summary>
+    public static bool SuppressCursorLock;
+
     [Header("=== TARGET & CHASE SETTINGS ===")]
     public Transform target;
     public float distance = 6f;
@@ -73,6 +79,7 @@ public class VehicleCamera : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        SuppressCursorLock = false; // kamera baru di scene baru → kontrol normal lagi
         _noiseSeed = Random.value * 100f; // Seed acak biar polanya gak ngebosenin
     }
 
@@ -84,6 +91,13 @@ public class VehicleCamera : MonoBehaviour
 
     private void Update()
     {
+        if (SuppressCursorLock)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return; // jangan kunci cursor, jangan baca mouse
+        }
+
         if (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt))
         {
             Cursor.lockState = CursorLockMode.None;
