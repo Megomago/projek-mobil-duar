@@ -240,12 +240,17 @@ public class TimeOfDayController : MonoBehaviour
         if (cloudDome != null)
         {
             float cloudTint = Mathf.InverseLerp(-0.12f, 0.45f, sunHeight);
+            float cloudNightScale = ambientNightScale;
+            Color cloudLit = (cloudDome.litTint != null ? cloudDome.litTint.Evaluate(cloudTint) : cloudDome.litColor) * cloudNightScale;
+            Color cloudShadow = (cloudDome.shadowTint != null ? cloudDome.shadowTint.Evaluate(cloudTint) : cloudDome.shadowColor) * cloudNightScale;
+            Color cloudGlow = (cloudDome.sunGlowTint != null ? cloudDome.sunGlowTint.Evaluate(cloudTint) : cloudDome.sunGlowColor) * cloudNightScale;
+            float cloudOpacity = Mathf.Lerp(cloudDome.nightOpacityMultiplier, 1f, cloudTint) * cloudNightScale;
 
             cloudDome.ApplyManualPalette(
-                cloudDome.litTint != null ? cloudDome.litTint.Evaluate(cloudTint) : cloudDome.litColor,
-                cloudDome.shadowTint != null ? cloudDome.shadowTint.Evaluate(cloudTint) : cloudDome.shadowColor,
-                cloudDome.sunGlowTint != null ? cloudDome.sunGlowTint.Evaluate(cloudTint) : cloudDome.sunGlowColor,
-                Mathf.Lerp(cloudDome.nightOpacityMultiplier, 1f, cloudTint));
+                cloudLit,
+                cloudShadow,
+                cloudGlow,
+                cloudOpacity);
         }
     }
 
