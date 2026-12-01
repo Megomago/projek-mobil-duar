@@ -36,8 +36,22 @@ public class SandstormTrigger : MonoBehaviour
         if (SceneManager.GetActiveScene().name == targetScene) return;
 
         // Saat nyetir yang masuk trigger biasanya collider mobil, bukan capsule player.
-        bool isPlayer = other.GetComponent<PlayerController>() != null
-                     || other.GetComponentInParent<VehicleController>() != null;
+        // JANGAN pakai sembarang VehicleController: mobil AI/bot yang lewat juga
+        // punya VehicleController dan bisa memicu pindah scene tanpa player.
+        PlayerController player = other.GetComponent<PlayerController>();
+        if (player == null) player = other.GetComponentInParent<PlayerController>();
+        bool isPlayer = player != null && player.gameObject.activeInHierarchy;
+
+        if (!isPlayer)
+        {
+            VehicleController vc = other.GetComponentInParent<VehicleController>();
+            if (vc != null)
+            {
+                VehicleEntry entry = vc.GetComponent<VehicleEntry>();
+                if (entry == null) entry = vc.GetComponentInParent<VehicleEntry>();
+                isPlayer = entry != null && VehicleEntry.ActiveVehicle == entry;
+            }
+        }
         if (!isPlayer) return;
 
         if (SandstormTransition.Instance == null)

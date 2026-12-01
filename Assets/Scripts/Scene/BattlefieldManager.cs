@@ -1,9 +1,22 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Weapons
 {
     public class BattlefieldManager : MonoBehaviour
     {
+        /// <summary>
+        /// Perilaku posisi mobil setelah transisi badai.
+        /// </summary>
+        public enum SeamlessPositionMode
+        {
+            /// <summary>Muncul di vehicleSpawnPoint, kecepatan & arah laju tetap terbawa (diputar sesuai orientasi spawn).</summary>
+            SpawnPointWithMomentum = 0,
+            /// <summary>Muncul di vehicleSpawnPoint, mobil berhenti (velocity 0).</summary>
+            SpawnPoint = 1,
+            /// <summary>Lanjut dari posisi & kecepatan terakhir di scene asal (seamless posisi penuh).</summary>
+            PreservePosition = 2
+        }
         [Header("=== DATABASE ===")]
         public VehicleDatabase vehicleDatabase;
         public ModuleDatabase moduleDatabase;
@@ -18,6 +31,9 @@ namespace Weapons
         [Tooltip("Titik spawn player (pake vehicleSpawnPoint kalo kosong)")]
         public Transform playerSpawnPoint;
 
+        [Tooltip("Perilaku posisi mobil setelah lewat badai: SpawnPointWithMomentum (default), SpawnPoint (berhenti), atau PreservePosition (lanjut posisi terakhir).")]
+        public SeamlessPositionMode seamlessPositionMode = SeamlessPositionMode.SpawnPointWithMomentum;
+
         [Header("=== UI SETTINGS ===")]
         [Tooltip("Wadah HUD di Canvas Battlefield")]
         public RectTransform mainHUDContainer;
@@ -27,6 +43,8 @@ namespace Weapons
         {
             public GameObject vehicle;
             public GameObject player;
+            public SeamlessPositionMode positionMode;
+            public Vector3 position;
             public Quaternion rotation;
             public Vector3 velocity;
             public Vector3 angular;
@@ -78,7 +96,13 @@ namespace Weapons
             }
 
             // --- SPAWN PLAYER ---
-            GameObject spawnedPlayer = SpawnPlayer();
+            // Kalau datang dari badai dengan jalan kaki, taruh player di posisi
+            // terakhirnya, bukan di spawn point.
+            bool seamless = SceneHandoff.WasDriving;
+            bool restorePlayerTransform = !seamless && SceneHandoff.HasPlayerTransform;
+            GameObject spawnedPlayer = SpawnPlayer(restorePlayerTransform,
+                                                    SceneHandoff.PlayerPosition,
+                                                    SceneHandoff.PlayerRotation);
 
             // --- SPAWN MOBIL ---
             Vector3 spawnPos = vehicleSpawnPoint != null ? vehicleSpawnPoint.position : Vector3.zero;
@@ -107,7 +131,10 @@ namespace Weapons
                 }
             }
 
-            bool seamless = SceneHandoff.WasDriving;
+            // Modul tetap konsisten walau trigger kena saat jalan kaki.
+            List<SceneHandoff.ModuleState> moduleSnapshot = SceneHandoff.HasModuleSnapshot
+                ? new List<SceneHandoff.ModuleState>(SceneHandoff.ModuleStates)
+                : null;
             if (seamless)
             {
                 // Salin dulu. VehicleStatsManager.Start() bisa menimpa engine &
@@ -116,6 +143,8 @@ namespace Weapons
                 {
                     vehicle = spawnedVehicle,
                     player = spawnedPlayer,
+                    positionMode = seamlessPositionMode,
+                    position = SceneHandoff.VehiclePosition,
                     rotation = SceneHandoff.VehicleRotation,
                     velocity = SceneHandoff.Velocity,
                     angular = SceneHandoff.AngularVelocity,
@@ -176,9 +205,21 @@ namespace Weapons
                         foreach (var t in turrets)
                             if (t != null) t.enabled = false;
 
+                        // Kembalikan kerusakan/ammo/modul hancur dari scene sebelumnya.
+                        // UninstallModule di battle TIDAK menulis save garasi.
+                        if (moduleSnapshot != null)
+                            ApplyModuleHandoff(vehicleGridSystem, moduleSnapshot);
+
                         // CalculateAndApplyStats() bisa saja mematikan mesin saat grid
                         // belum lengkap. Pasang ulang state handoff setelah ini.
-                        if (_seamless != null && !_seamlessFinished) ApplySeamlessState(full: false);
+                        if (_seamless != null)
+                        {
+                            if (!_seamlessFinished) ApplySeamlessState(full: false);
+
+                            // Terapkan fuel/baterai persis setelah kapasitas final
+                            // diketahui, walau guard sudah selesai lebih dulu.
+                            ApplySeamlessResources(true);
+                        }
                     }
                 }));
         }
@@ -191,6 +232,134 @@ namespace Weapons
             ApplySeamlessState(full: true);
         }
 
+        /// <summary>
+        /// Terapkan snapshot modul dari scene sebelumnya SETELAH grid selesai
+        /// di-load. Modul yang hancur di battle dihapus lagi; HP/ammo yang masih
+        /// hidup dikembalikan. Tidak memanggil SaveGrid sama sekali.
+        /// </summary>
+        private void ApplyModuleHandoff(VehicleGridSystem grid, List<SceneHandoff.ModuleState> states)
+        {
+            if (grid == null || states == null || states.Count == 0) return;
+
+            var map = new Dictionary<string, SceneHandoff.ModuleState>(states.Count);
+            foreach (SceneHandoff.ModuleState s in states)
+                if (s != null && !string.IsNullOrEmpty(s.key) && !map.ContainsKey(s.key))
+                    map.Add(s.key, s);
+
+            // Copy dulu karena UninstallModule mengubah installedModules.
+            var installed = new List<PlacedModule>(grid.installedModules);
+            foreach (PlacedModule pm in installed)
+            {
+                if (pm == null || pm.moduleTemplate == null) continue;
+                string key = SceneHandoff.ModuleKey(pm.moduleTemplate.UID, pm.zoneName,
+                                                    pm.gridPosition.x, pm.gridPosition.y, pm.rotationAngle);
+                SceneHandoff.ModuleState state;
+                if (!map.TryGetValue(key, out state)) continue;
+
+                if (state.destroyed)
+                {
+                    grid.UninstallModule(pm);
+                    continue;
+                }
+
+                pm.currentHealth = Mathf.Max(0f, state.health);
+                pm.currentAmmoPoint = Mathf.Max(0f, state.ammo);
+                pm.ammoLoadedFromSave = true; // jangan di-refill VehicleStatsManager.Start
+
+                if (pm.spawnedPrefab != null)
+                {
+                    VehicleModuleComponent comp = pm.spawnedPrefab.GetComponentInChildren<VehicleModuleComponent>(true);
+                    if (comp != null) comp.currentHealth = pm.currentHealth;
+                }
+                map.Remove(key);
+            }
+
+            // Sisa map = modul yang dipasang SAAT battle (tidak ada di save garasi).
+            // Sebelumnya data ini cuma di-capture lalu dibuang, jadi modul yang
+            // dipasang di tengah pertempuran hilang setelah pindah scene.
+            if (map.Count > 0 && moduleDatabase != null)
+            {
+                foreach (SceneHandoff.ModuleState state in map.Values)
+                {
+                    if (state == null || state.destroyed) continue;
+                    if (!TryParseModuleKey(state.key, out string uid, out string zoneName,
+                                           out int cellX, out int cellY, out int rotation))
+                        continue;
+
+                    ModuleTemplate template = moduleDatabase.GetModuleByUID(uid);
+                    if (template == null) continue;
+
+                    PlacedModule reinstalled = grid.InstallModule(
+                        template, zoneName, new Vector2Int(cellX, cellY), rotation, bypassInternal: true);
+                    if (reinstalled == null) continue;
+
+                    reinstalled.currentHealth = Mathf.Max(0f, state.health);
+                    reinstalled.currentAmmoPoint = Mathf.Max(0f, state.ammo);
+                    reinstalled.ammoLoadedFromSave = true;
+
+                    if (reinstalled.spawnedPrefab != null)
+                    {
+                        VehicleModuleComponent comp = reinstalled.spawnedPrefab
+                            .GetComponentInChildren<VehicleModuleComponent>(true);
+                        if (comp != null) comp.currentHealth = reinstalled.currentHealth;
+                    }
+                }
+            }
+
+            VehicleStatsManager stats = grid.GetComponent<VehicleStatsManager>();
+            if (stats != null) stats.MarkStatsDirty();
+
+            #if UNITY_EDITOR
+            Debug.Log("[BattlefieldManager] Module handoff diterapkan: " + states.Count + " entri");
+            #endif
+        }
+
+        /// <summary>
+        /// Pecah key modul format "uid|zone|x|y|rot" (dibuat SceneHandoff.ModuleKey).
+        /// Zona disatukan lagi kalau namanya kebetulan mengandung '|'.
+        /// </summary>
+        private static bool TryParseModuleKey(string key, out string uid, out string zoneName,
+                                               out int cellX, out int cellY, out int rotation)
+        {
+            uid = null;
+            zoneName = null;
+            cellX = 0;
+            cellY = 0;
+            rotation = 0;
+
+            if (string.IsNullOrEmpty(key)) return false;
+
+            string[] parts = key.Split('|');
+            if (parts.Length < 5) return false;
+
+            if (!int.TryParse(parts[parts.Length - 3], out cellX)) return false;
+            if (!int.TryParse(parts[parts.Length - 2], out cellY)) return false;
+            if (!int.TryParse(parts[parts.Length - 1], out rotation)) return false;
+
+            uid = parts[0];
+            zoneName = string.Join("|", parts, 1, parts.Length - 4);
+            return !string.IsNullOrEmpty(uid) && !string.IsNullOrEmpty(zoneName);
+        }
+
+        /// <summary>
+        /// Tulis ulang fuel/baterai persis seperti scene asal, di-clamp ke
+        /// kapasitas final. recalc=true memaksa stats dihitung ulang dulu supaya
+        /// kapasitas dari modul grid sudah ikut (dipanggil setelah grid load).
+        /// </summary>
+        private void ApplySeamlessResources(bool recalc)
+        {
+            SeamlessState s = _seamless;
+            if (s == null || s.vehicle == null) return;
+
+            VehicleStatsManager stats = s.vehicle.GetComponent<VehicleStatsManager>();
+            if (stats == null) return;
+
+            if (recalc) stats.CalculateAndApplyStats();
+
+            stats.currentFuelAmount = Mathf.Clamp(s.fuel, 0f, Mathf.Max(0f, stats.currentFuelCapacity));
+            stats.currentBatteryAmount = Mathf.Clamp(s.battery, 0f, Mathf.Max(0f, stats.currentBatteryCapacity));
+        }
+
         private System.Collections.IEnumerator KeepSeamlessGuards()
         {
             // Jaga state selama badai reda + grid load. Sengaja TIDAK menyentuh
@@ -198,8 +367,26 @@ namespace Weapons
             float elapsed = 0f;
             while (_seamless != null && elapsed < 3f)
             {
+                if (_seamless.vehicle == null) break;
+
+                // Player sudah keluar / parkir → jangan paksa engine & input
+                // lagi. Tanpa ini, keluar mobil tepat setelah transisi akan
+                // langsung ditarik masuk lagi / mesin dinyalakan paksa.
+                VehicleEntry guardEntry = _seamless.vehicle.GetComponent<VehicleEntry>();
+                if (_seamless.entered
+                    && (guardEntry == null || VehicleEntry.ActiveVehicle != guardEntry))
+                    break;
+
                 elapsed += Time.unscaledDeltaTime;
                 ApplySeamlessState(full: false);
+
+                // Grid sudah lengkap → state sudah dipasang ulang oleh callback.
+                // Jangan paksa engine/movement sampai 3 detik penuh (player jadi
+                // tidak bisa mematikan mesin atau keluar tepat setelah transisi).
+                VehicleStatsManager guardStats = _seamless.vehicle.GetComponent<VehicleStatsManager>();
+                if (guardStats != null && guardStats.isGridFullyLoaded)
+                    break;
+
                 yield return null;
             }
             _seamlessFinished = true; // grid callback tidak boleh meng-unlock lagi
@@ -213,14 +400,13 @@ namespace Weapons
             VehicleController vc = s.vehicle.GetComponent<VehicleController>();
             if (vc == null) return;
 
-            // Fuel/baterai ikut dijaga: VehicleStatsManager.Update mematikan mesin
-            // kalau fuel 0 (bisa terjadi sebelum grid selesai di-load).
+            // Fuel/baterai: pakai nilai PERSIS dari scene asal. Jangan pakai
+            // Mathf.Max — itu membuat tangki selalu terisi penuh tiap transisi.
+            // Baru ditulis setelah kapasitas final (grid selesai load), kalau
+            // tidak clamp-nya memotong isi tangki yang berasal dari modul.
             VehicleStatsManager stats = s.vehicle.GetComponent<VehicleStatsManager>();
-            if (stats != null && s.engine)
-            {
-                stats.currentFuelAmount = Mathf.Max(stats.currentFuelAmount, s.fuel);
-                stats.currentBatteryAmount = Mathf.Max(stats.currentBatteryAmount, s.battery);
-            }
+            if (stats != null && stats.isGridFullyLoaded)
+                ApplySeamlessResources(false);
 
             // Guard juga dicakup di mode ringan: komponen lain (grid/stats)
             // bisa mengunci movement atau mengubah kinematic setelah apply penuh.
@@ -233,14 +419,44 @@ namespace Weapons
 
             vc.currentRPM = Mathf.Max(vc.currentRPM, s.rpm);
 
-            s.vehicle.transform.rotation = s.rotation;
             Rigidbody rb = s.vehicle.GetComponent<Rigidbody>();
             if (rb != null)
             {
                 rb.isKinematic = false;
-                rb.velocity = s.velocity;
-                rb.angularVelocity = s.angular;
+
+                switch (s.positionMode)
+                {
+                    case SeamlessPositionMode.PreservePosition:
+                        // Seamless posisi penuh: lanjut dari posisi & kecepatan scene asal.
+                        rb.position = s.position;
+                        rb.rotation = s.rotation;
+                        rb.velocity = s.velocity;
+                        rb.angularVelocity = s.angular;
+                        break;
+
+                    case SeamlessPositionMode.SpawnPointWithMomentum:
+                        // Mobil sudah di vehicleSpawnPoint dengan orientasi gate.
+                        // Momentum lama diputar mengikuti orientasi baru: kecepatan
+                        // dan arah laju terasa nyambung, tapi tetap muncul di gate.
+                        Quaternion fromRot = s.rotation;
+                        Quaternion toRot = rb.rotation;
+                        Vector3 localVelocity = Quaternion.Inverse(fromRot) * s.velocity;
+                        Vector3 localAngular = Quaternion.Inverse(fromRot) * s.angular;
+                        rb.velocity = toRot * localVelocity;
+                        rb.angularVelocity = toRot * localAngular;
+                        break;
+
+                    default: // SpawnPoint
+                        rb.velocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                        break;
+                }
+
                 rb.WakeUp();
+            }
+            else if (s.positionMode == SeamlessPositionMode.PreservePosition)
+            {
+                s.vehicle.transform.SetPositionAndRotation(s.position, s.rotation);
             }
 
             // SetMovementLocked(false) mengosongkan input → restore SESUDAH itu.
@@ -355,15 +571,28 @@ namespace Weapons
                 vc.SetMovementLocked(true);
         }
 
-        private GameObject SpawnPlayer()
+        private GameObject SpawnPlayer(bool useRestoredTransform, Vector3 restoredPosition, Quaternion restoredRotation)
         {
             Transform spawnT = playerSpawnPoint != null ? playerSpawnPoint : vehicleSpawnPoint;
-            Vector3 pos = spawnT != null ? spawnT.position : Vector3.zero;
-            Quaternion rot = spawnT != null ? spawnT.rotation : Quaternion.identity;
 
-            // Offset player spawn a few meters behind/left of vehicle spawn
-            Vector3 offset = (spawnT ? -spawnT.forward * 3f - spawnT.right * 1.5f : new Vector3(-3f, 0f, -3f));
-            pos += offset;
+            Vector3 pos;
+            Quaternion rot;
+            if (useRestoredTransform)
+            {
+                // Datang dengan jalan kaki lewat badai: posisi terakhir player
+                // dipakai apa adanya, tanpa offset spawn mobil.
+                pos = restoredPosition;
+                rot = restoredRotation;
+            }
+            else
+            {
+                pos = spawnT != null ? spawnT.position : Vector3.zero;
+                rot = spawnT != null ? spawnT.rotation : Quaternion.identity;
+
+                // Offset player spawn a few meters behind/left of vehicle spawn
+                Vector3 offset = (spawnT ? -spawnT.forward * 3f - spawnT.right * 1.5f : new Vector3(-3f, 0f, -3f));
+                pos += offset;
+            }
 
             GameObject playerObj;
             if (playerPrefab != null)

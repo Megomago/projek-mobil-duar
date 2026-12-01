@@ -17,6 +17,16 @@ public class VehicleCamera : MonoBehaviour
     public float height = 2.5f;
     public float mouseSensitivity = 2f;
 
+    [Header("=== AUDIO FOCUS ===")]
+    [Tooltip("Saat menyetir, titik dengar 3D dipindah ke bodi mobil (bukan kamera chase). Bikin volume suara dunia konsisten dan tidak berubah saat kamera diputar.")]
+    public bool focusAudioOnVehicle = true;
+
+    [Tooltip("Tinggi titik dengar dari pivot mobil (meter).")]
+    public float vehicleListenerHeight = 1.2f;
+
+    private Transform _audioFocus;
+    private AudioListener _audioFocusListener;
+
     private float currentX = 0f;
     private float currentY = 0f;
 
@@ -81,16 +91,85 @@ public class VehicleCamera : MonoBehaviour
         Instance = this;
         SuppressCursorLock = false; // kamera baru di scene baru → kontrol normal lagi
         _noiseSeed = Random.value * 100f; // Seed acak biar polanya gak ngebosenin
+        SetupAudioFocus();
+    }
+
+    /// <summary>
+    /// Pisahkan titik dengar audio 3D dari kamera chase. Kalau listener menempel
+    /// di kamera, jaraknya ke sumber suara ikut berubah saat kamera mundur/nyamping,
+    /// sehingga suara musuh terdengar lebih pelan ketika menyetir.
+    /// </summary>
+    private void SetupAudioFocus()
+    {
+        if (!focusAudioOnVehicle) return;
+
+        GameObject focusObj = new GameObject("[AudioFocus]");
+        _audioFocus = focusObj.transform;
+
+        _audioFocusListener = focusObj.AddComponent<AudioListener>();
+
+        // Hanya boleh ada satu AudioListener aktif per scene.
+        AudioListener[] listeners = FindObjectsOfType<AudioListener>();
+        for (int i = 0; i < listeners.Length; i++)
+        {
+            if (listeners[i] == _audioFocusListener) continue;
+            listeners[i].enabled = false;
+        }
+
+        UpdateAudioFocus();
+    }
+
+    /// <summary>
+    /// Menaruh titik dengar di bodi mobil saat menyetir, dan di kepala player
+    /// saat jalan kaki. Rotasi mengikuti arah pandang supaya panning kiri/kanan
+    /// tetap terasa natural.
+    /// </summary>
+    private void UpdateAudioFocus()
+    {
+        if (_audioFocus == null) return;
+
+        VehicleEntry vehicle = VehicleEntry.ActiveVehicle;
+        if (vehicle != null)
+        {
+            _audioFocus.SetPositionAndRotation(
+                vehicle.transform.position + Vector3.up * vehicleListenerHeight,
+                Quaternion.Euler(currentY, currentX, 0f));
+            return;
+        }
+
+        PlayerController player = PlayerController.ActivePlayer;
+        if (player != null)
+        {
+            Camera cam = Camera.main;
+            _audioFocus.SetPositionAndRotation(
+                player.transform.position + Vector3.up * player.cameraHeight,
+                cam != null ? cam.transform.rotation : Quaternion.Euler(currentY, currentX, 0f));
+            return;
+        }
+
+        // Fallback: belum ada player/mobil (misal baru load scene) — ikuti kamera
+        // supaya audio 3D tidak terpusat di titik origin dunia.
+        _audioFocus.SetPositionAndRotation(transform.position, transform.rotation);
     }
 
     private void OnDestroy()
     {
         // Jangan tinggalkan instance yang sudah hancur saat pindah scene.
         if (Instance == this) Instance = null;
+
+        // Listener fokus ikut dibersihkan supaya tidak menumpuk / nyangkut
+        // di origin saat scene diganti.
+        if (_audioFocus != null) Destroy(_audioFocus.gameObject);
+        _audioFocus = null;
+        _audioFocusListener = null;
     }
 
     private void Update()
     {
+        // Satu autoritas: selama ada di scene gameplay (Battlefield/Corpbattlefield)
+        // cursor HARUS dikunci, baik sedang menyetir maupun jalan kaki. Kalau tidak,
+        // mouse look player di darat ikut menggeser cursor yang terlihat.
+        // Suppress hanya untuk momen pindah ke garasi / abort transisi.
         if (SuppressCursorLock)
         {
             Cursor.lockState = CursorLockMode.None;
@@ -108,15 +187,21 @@ public class VehicleCamera : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
 
-            currentX += Input.GetAxis("Mouse X") * mouseSensitivity;
-            currentY -= Input.GetAxis("Mouse Y") * mouseSensitivity;
-            currentY = Mathf.Clamp(currentY, -35f, 60f);
+            // Rotasi chase-cam hanya saat ada target (menyetir). Saat jalan kaki,
+            // PlayerController yang mengurus kamera; jangan dobel baca mouse.
+            if (target != null)
+            {
+                currentX += Input.GetAxis("Mouse X") * mouseSensitivity;
+                currentY -= Input.GetAxis("Mouse Y") * mouseSensitivity;
+                currentY = Mathf.Clamp(currentY, -35f, 60f);
+            }
         }
     }
 
     private void LateUpdate()
     {
         UpdateTrauma();
+        UpdateAudioFocus();
 
         if (!target) return;
 

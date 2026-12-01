@@ -66,6 +66,10 @@ public class SceneController : MonoBehaviour
 
     private static void PrepareGarageCursor()
     {
+        // Ke Garasi = keluar dari sesi battle. Buang snapshot handoff supaya
+        // entry Battlefield berikutnya selalu spawn normal, bukan seamless.
+        SceneHandoff.Reset();
+
         VehicleCamera.SuppressCursorLock = true;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;

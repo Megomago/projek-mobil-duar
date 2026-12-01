@@ -82,6 +82,14 @@ public class SandstormTransition : MonoBehaviour
         {
             string next = _afterAbortScene;
             _afterAbortScene = null;
+
+            // Scene perantara (mis. Corpbattlefield) sempat Awake dan me-reset
+            // SuppressCursorLock. Tegaskan lagi: kita sedang menuju garasi, jadi
+            // cursor harus tetap bebas dan tidak dikunci VehicleCamera perantara.
+            VehicleCamera.SuppressCursorLock = true;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
             if (scene.name != next) SceneManager.LoadScene(next);
         }
 
@@ -362,10 +370,23 @@ public class SandstormTransition : MonoBehaviour
     /// <param name="nextScene">Kalau diisi, scene itu diload setelah possible pending load selesai.</param>
     public void Abort(string nextScene = null)
     {
-        // Pastikan cursor tidak dikunci lagi oleh VehicleCamera saat scene berganti.
-        VehicleCamera.SuppressCursorLock = true;
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        // State handoff tidak boleh ikut ke Garasi / ke entry Battlefield
+        // berikutnya. Tanpa reset, badai yang di-abort bisa membuat scene
+        // Battlefield berikutnya memakai jalur "seamless" (ForceEnter) padahal
+        // player masuk dari garasi.
+        SceneHandoff.Reset();
+
+        // Cursor bebas dipakai saat abort. Kalau abort TIDAK pindah scene
+        // (mis. watchdog reset), jangan suppress permanen — gameplay harus
+        // kembali mengunci cursor. Kalau pindah scene, suppress sampai scene
+        // tujuan benar-benar aktif supaya VehicleCamera tidak mengunci ulang.
+        bool leavingScene = !string.IsNullOrEmpty(nextScene);
+        VehicleCamera.SuppressCursorLock = leavingScene;
+        if (leavingScene)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
 
         // Hentikan HANYA transisi — watchdog harus tetap hidup (M1).
         if (_transitionRoutine != null)

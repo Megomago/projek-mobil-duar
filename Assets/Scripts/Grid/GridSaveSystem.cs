@@ -69,6 +69,26 @@ public static class GridSaveSystem
         #endif
     }
 
+    /// <summary>
+    /// Baca layout dari file TANPA menimpa/modifikasi apa pun. Dipakai transisi
+    /// badai untuk membandingkan loadout awal dengan modul yang masih hidup.
+    /// </summary>
+    public static SavedGridLayout ReadGrid(string vehicleName)
+    {
+        if (string.IsNullOrEmpty(vehicleName)) return null;
+        string path = SavePath(vehicleName);
+        if (!File.Exists(path)) return null;
+        try
+        {
+            return JsonUtility.FromJson<SavedGridLayout>(File.ReadAllText(path));
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("[GridSaveSystem] Gagal baca " + path + ": " + e.Message);
+            return null;
+        }
+    }
+
     // --- LOAD (sync) ---
     public static void LoadGrid(string vehicleName, VehicleGridSystem gridSystem, ModuleDatabase moduleDatabase)
     {

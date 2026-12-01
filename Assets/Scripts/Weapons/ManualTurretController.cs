@@ -266,10 +266,15 @@ namespace Weapons
         {
             SyncInputMode();
 
-            if (controlMode != TurretControlMode.Player) return;
+            if (controlMode != TurretControlMode.Player)
+            {
+                _isFreeLooking = false;
+                return;
+            }
 
-            if (usePlayerInput && playerCamera != null)
-                _isFreeLooking = Input.GetKey(freeLookKey);
+            // Free look: kamera boleh muter, tapi laras turret harus DIAM.
+            // Dibaca tiap frame supaya lepas tombol langsung balik bidik.
+            _isFreeLooking = usePlayerInput && Input.GetKey(freeLookKey);
         }
 
         void LateUpdate()
@@ -277,6 +282,10 @@ namespace Weapons
             SyncInputMode();
 
             if (turretBase == null || gunBarrel == null || aimOrigin == null) return;
+
+            // Sedang free look (C ditahan): jangan update target / putar turret
+            // sama sekali, biar kamera bebas tanpa laras ikut crosshair.
+            if (controlMode == TurretControlMode.Player && _isFreeLooking) return;
 
             ITurretAimProvider provider = controlMode == TurretControlMode.AI
                 ? (ITurretAimProvider)aiAimProvider
