@@ -142,11 +142,11 @@ public class VehicleStatsManager : MonoBehaviour
         return gs.InstallModule(template, targetZoneName, position, angle, bypassInternal);
     }
 
-    public void UninstallModule(PlacedModule module)
+    public void UninstallModule(PlacedModule module, bool destroySpawnedPrefab = true)
     {
         var gs = ResolveGridSystem();
         if (gs != null)
-            gs.UninstallModule(module);
+            gs.UninstallModule(module, destroySpawnedPrefab);
     }
 
     public void ClearAllModules()
@@ -585,4 +585,3 @@ public class VehicleStatsManager : MonoBehaviour
             moduleList.Refresh();
     }
 }
-

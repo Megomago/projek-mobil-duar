@@ -503,6 +503,8 @@ namespace Weapons
             VehicleModuleComponent modComp = mod.spawnedPrefab != null
                 ? mod.spawnedPrefab.GetComponent<VehicleModuleComponent>()
                 : null;
+            if (modComp == null && mod.spawnedPrefab != null)
+                modComp = mod.spawnedPrefab.GetComponentInChildren<VehicleModuleComponent>(true);
 
             if (modComp != null)
             {

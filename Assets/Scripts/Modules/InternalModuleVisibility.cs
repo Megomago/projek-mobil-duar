@@ -91,7 +91,7 @@ public static class InternalModuleVisibility
         Apply(entry, ShouldShow(entry));
     }
 
-    public static void Unregister(PlacedModule module)
+    public static void Unregister(PlacedModule module, bool restoreVisibility = false)
     {
         if (module == null) return;
 
@@ -99,7 +99,10 @@ public static class InternalModuleVisibility
         {
             if (_entries[i].module == module)
             {
-                HideEntry(_entries[i]);
+                if (restoreVisibility)
+                    ShowEntry(_entries[i]);
+                else
+                    HideEntry(_entries[i]);
                 _entries.RemoveAt(i);
             }
         }

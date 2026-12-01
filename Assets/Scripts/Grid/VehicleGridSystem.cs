@@ -191,10 +191,11 @@ public class VehicleGridSystem : MonoBehaviour
             VehicleModuleComponent modComp = pm.spawnedPrefab.GetComponent<VehicleModuleComponent>();
             if (modComp == null)
                 modComp = pm.spawnedPrefab.GetComponentInChildren<VehicleModuleComponent>(true);
+            if (modComp == null)
+                modComp = pm.spawnedPrefab.AddComponent<VehicleModuleComponent>();
 
             // Satu instance PlacedModule untuk grid & komponen.
-            if (modComp != null)
-                modComp.Initialize(pm, _statsManager);
+            modComp.Initialize(pm, _statsManager);
 
             Collider[] cols = pm.spawnedPrefab.GetComponentsInChildren<Collider>(true);
             for (int c = 0; c < cols.Length; c++)
@@ -477,6 +478,10 @@ public class VehicleGridSystem : MonoBehaviour
             SanitizeInstalledModule(spawned);
 
             VehicleModuleComponent moduleComp = spawned.GetComponent<VehicleModuleComponent>();
+            if (moduleComp == null)
+                moduleComp = spawned.GetComponentInChildren<VehicleModuleComponent>(true);
+            if (moduleComp == null)
+                moduleComp = spawned.AddComponent<VehicleModuleComponent>();
 
             Collider[] modColliders = spawned.GetComponentsInChildren<Collider>(true);
             foreach (var col in modColliders)
@@ -489,8 +494,7 @@ public class VehicleGridSystem : MonoBehaviour
                 proxy.moduleComponent = moduleComp;
                 proxy.statsManager = _statsManager;
             }
-            if (moduleComp != null)
-                moduleComp.Initialize(newModule, _statsManager);
+            moduleComp.Initialize(newModule, _statsManager);
 
             if (_statsManager != null && _statsManager.isPreviewMode)
             {
@@ -520,11 +524,11 @@ public class VehicleGridSystem : MonoBehaviour
         return newModule;
     }
 
-    public void UninstallModule(PlacedModule module)
+    public void UninstallModule(PlacedModule module, bool destroySpawnedPrefab = true)
     {
         if (installedModules.Contains(module))
         {
-            InternalModuleVisibility.Unregister(module);
+            InternalModuleVisibility.Unregister(module, restoreVisibility: !destroySpawnedPrefab);
 
             if (module.spawnedPrefab != null)
             {
@@ -534,7 +538,12 @@ public class VehicleGridSystem : MonoBehaviour
             }
 
             if (module.spawnedPrefab != null)
-                Destroy(module.spawnedPrefab);
+            {
+                if (destroySpawnedPrefab)
+                    Destroy(module.spawnedPrefab);
+                else
+                    module.spawnedPrefab = null;
+            }
 
             installedModules.Remove(module);
 
