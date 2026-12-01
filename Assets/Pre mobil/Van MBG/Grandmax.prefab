@@ -1112,9 +1112,9 @@ GameObject:
   - component: {fileID: 7622050489055512228}
   - component: {fileID: -5248754255226824073}
   - component: {fileID: 5787838988388702711}
-  m_Layer: 2
+  m_Layer: 0
   m_Name: Grandmax
-  m_TagString: Player
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1423,6 +1423,7 @@ MonoBehaviour:
   engineSpatialBlend: 1
   engineMinDistance: 8
   engineMaxDistance: 60
+  volumeMultiplier: 1
 --- !u!114 &2771324667218329942
 MonoBehaviour:
   m_ObjectHideFlags: 0
