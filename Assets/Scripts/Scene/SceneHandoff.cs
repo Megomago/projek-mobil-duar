@@ -51,6 +51,10 @@ public static class SceneHandoff
     public static Vector3 PlayerPosition;
     public static Quaternion PlayerRotation;
 
+    // Time-of-day handoff antar Battlefield <-> Corpbattlefield.
+    public static bool HasTimeOfDay;
+    public static float TimeOfDayHour;
+
     // Input yang sedang ditahan saat trigger (Unity sering me-reset axis pas load scene)
     public static float InputVertical;
     public static float InputHorizontal;
@@ -151,6 +155,13 @@ public static class SceneHandoff
         InputVertical = Input.GetAxis("Vertical");
         InputHorizontal = Input.GetAxis("Horizontal");
         InputHandbrake = Input.GetKey(KeyCode.Space) ? 1f : 0f;
+
+        TimeOfDayController timeController = UnityEngine.Object.FindObjectOfType<TimeOfDayController>();
+        if (timeController != null)
+        {
+            HasTimeOfDay = true;
+            TimeOfDayHour = timeController.timeOfDay;
+        }
 
         CaptureModules(vehicle);
 
@@ -258,6 +269,8 @@ public static class SceneHandoff
         HasPlayerTransform = false;
         PlayerPosition = Vector3.zero;
         PlayerRotation = Quaternion.identity;
+        HasTimeOfDay = false;
+        TimeOfDayHour = 0f;
         InputVertical = 0f;
         InputHorizontal = 0f;
         InputHandbrake = 0f;

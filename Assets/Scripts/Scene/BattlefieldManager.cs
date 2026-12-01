@@ -95,6 +95,9 @@ namespace Weapons
                 selectedData = vehicleDatabase.allVehicles[0];
             }
 
+            bool hasTimeOfDayHandoff = SceneHandoff.HasTimeOfDay;
+            float handoffTimeOfDay = SceneHandoff.TimeOfDayHour;
+
             // --- SPAWN PLAYER ---
             // Kalau datang dari badai dengan jalan kaki, taruh player di posisi
             // terakhirnya, bukan di spawn point.
@@ -178,6 +181,8 @@ namespace Weapons
                     StartCoroutine(FreezeVehicleAfterSettle(spawnedVehicle));
                 }
             }
+
+            ApplyTimeOfDayHandoff(hasTimeOfDayHandoff, handoffTimeOfDay);
 
             // Handoff sudah disalin → jangan sampai bocor ke scene berikutnya.
             SceneHandoff.Reset();
@@ -617,6 +622,16 @@ namespace Weapons
             }
 
             return playerObj;
+        }
+
+        private static void ApplyTimeOfDayHandoff(bool hasHandoff, float hour)
+        {
+            if (!hasHandoff) return;
+
+            TimeOfDayController timeController = FindObjectOfType<TimeOfDayController>();
+            if (timeController == null) return;
+
+            timeController.SetTime(hour);
         }
     }
 }
