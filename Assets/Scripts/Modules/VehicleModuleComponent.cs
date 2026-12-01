@@ -130,6 +130,9 @@ public class VehicleModuleComponent : MonoBehaviour
         else if (template != null)
             SpawnExplosionVisuals(template, transform.position, template.ResolvedExplosionRadiusMeters);
 
+        if (statsManager != null && template != null && template.moduleType == ModuleType.FuelBarrel)
+            statsManager.DrainFuelImmediately();
+
         if (statsManager != null && placedModuleData != null)
         {
             // Lepaskan modul dari grid & bersihkan moduleColliderMap + InternalModuleVisibility

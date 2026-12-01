@@ -184,6 +184,13 @@ public class VehicleStatsManager : MonoBehaviour
         _statsDirty = true;
     }
 
+    public void DrainFuelImmediately()
+    {
+        currentFuelAmount = 0f;
+        if (_vc != null)
+            _vc.engineRunning = false;
+    }
+
     void Start()
     {
         currentFuelAmount = 0f;
@@ -526,6 +533,8 @@ public class VehicleStatsManager : MonoBehaviour
             currentBatteryAmount += currentBatteryCapacity - oldBatteryCapacity;
         if (currentFuelCapacity > oldFuelCapacity)
             currentFuelAmount += currentFuelCapacity - oldFuelCapacity;
+        currentBatteryAmount = Mathf.Clamp(currentBatteryAmount, 0f, currentBatteryCapacity);
+        currentFuelAmount = Mathf.Clamp(currentFuelAmount, 0f, currentFuelCapacity);
 
         // Hitung total ammo pool & rebuild cache
         totalAmmoPoints = 0f;

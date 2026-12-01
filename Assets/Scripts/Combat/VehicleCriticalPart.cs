@@ -217,6 +217,9 @@ public class VehicleCriticalPart : MonoBehaviour
                 _statsManager);                 // sourceVehicle
         }
 
+        if (_statsManager != null && partType == CriticalPartType.FuelTank)
+            _statsManager.DrainFuelImmediately();
+
         // Nonaktifkan collider & object → stats di-recalculate tanpa part ini
         Collider col = GetComponent<Collider>();
         if (col != null) col.enabled = false;
