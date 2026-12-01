@@ -178,7 +178,8 @@ public class EngineAudio : MonoBehaviour
         if (engineAudioSource == null) return;
 
         // ── TRACK ENGINE START TRANSITION ──
-        if (_vc.engineRunning && !_prevEngineRunning && starterAudioSource != null)
+        bool starterPulse = _vc != null && _vc.TryConsumeStarterPulse();
+        if (starterAudioSource != null && (starterPulse || (_vc.engineRunning && !_prevEngineRunning)))
         {
             starterAudioSource.Stop();
             starterAudioSource.Play();
