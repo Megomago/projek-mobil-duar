@@ -49,6 +49,13 @@ public class TimeOfDayController : MonoBehaviour
         new Color(0.42f, 0.45f, 0.53f),
         new Color(0.45f, 0.49f, 0.57f));
 
+    [Tooltip("Warna fog dari malam (kiri) ke siang (kanan). Siang = warna horizon gurun, malam tetap gelap.")]
+    public Gradient fogColor = MakeGradient(
+        new Color(0.05f, 0.05f, 0.08f),
+        new Color(0.25f, 0.23f, 0.28f),
+        new Color(0.70f, 0.62f, 0.50f),
+        new Color(0.996f, 0.886f, 0.729f));
+
     [Range(0f, 2f)] public float dayAmbientIntensity = 1f;
 
     [Range(0f, 2f)] public float nightAmbientIntensity = 1f;
@@ -227,11 +234,11 @@ public class TimeOfDayController : MonoBehaviour
         // FIX 2: Matikan pantulan refleksi langit pas malam! (Biar mobil ga abu-abu mengkilap)
         RenderSettings.reflectionIntensity = Mathf.Lerp(0f, 1f, dayFactor) * ambientNightScale;
 
-        // FIX 3: Paksa kabut (Fog) ikut jadi hitam pekat pas malam!
+        // FIX 3: Kabut ikut siang/malam, tapi warna siangnya pakai gradient fog
+        // sendiri (horizon gurun), bukan ambient biru-abu. Malam tetap hitam pekat.
         if (RenderSettings.fog)
         {
-            // Ambil warna kabut siang dari ambient, tapi pas malam lerp ke hitam pekat
-            RenderSettings.fogColor = Color.Lerp(Color.black, ambientColor.Evaluate(dayFactor), dayFactor * ambientNightScale);
+            RenderSettings.fogColor = fogColor.Evaluate(dayFactor) * ambientNightScale;
         }
 
         ApplyExtraLights();

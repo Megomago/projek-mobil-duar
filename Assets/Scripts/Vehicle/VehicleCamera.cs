@@ -24,6 +24,19 @@ public class VehicleCamera : MonoBehaviour
     [Tooltip("Tinggi titik dengar dari pivot mobil (meter).")]
     public float vehicleListenerHeight = 1.2f;
 
+    [Header("=== DISTANCE CULLING (PERF) ===")]
+    [Tooltip("Layer-based distance culling untuk props/details. Terrain tetap merender sampai far clip plane.")]
+    public bool configureDistanceCulling = true;
+
+    [Tooltip("Jarak maksimal objek layer Default (props, bangunan, kendaraan, debu).")]
+    public float propCullDistance = 700f;
+
+    [Tooltip("Jarak maksimal detail kecil: PlacedModule / Wheel / Interactable.")]
+    public float detailCullDistance = 600f;
+
+    [Tooltip("Layer terrain yang diizinkan merender sampai far clip plane.")]
+    public string terrainLayerName = "Terrain";
+
     private Transform _audioFocus;
     private AudioListener _audioFocusListener;
 
@@ -92,6 +105,7 @@ public class VehicleCamera : MonoBehaviour
         SuppressCursorLock = false; // kamera baru di scene baru → kontrol normal lagi
         _noiseSeed = Random.value * 100f; // Seed acak biar polanya gak ngebosenin
         SetupAudioFocus();
+        SetupCameraCulling();
     }
 
     /// <summary>
@@ -117,6 +131,54 @@ public class VehicleCamera : MonoBehaviour
         }
 
         UpdateAudioFocus();
+    }
+
+    /// <summary>
+    /// Culling jarak per layer. layerCullSpherical WAJIB true: kalau false Unity
+    /// memakai bidang datar tegak lurus view, jadi gunung yang tepat di tengah
+    /// layar kepotong lebih dulu daripada gunung di pinggir layar.
+    /// </summary>
+    private void SetupCameraCulling()
+    {
+        if (!configureDistanceCulling) return;
+
+        Camera cam = GetComponent<Camera>();
+        if (cam == null)
+        {
+            Debug.LogWarning("[VehicleCamera] Distance culling dilewati: komponen Camera tidak ada di GameObject ini.", this);
+            return;
+        }
+
+        // Kalau layer Terrain belum ada, jangan aktifkan culling layer 0 —
+        // nanti terrain (yang masih di layer 0) ikut kepotong pada 700m.
+        int terrainLayer = LayerMask.NameToLayer(terrainLayerName);
+        if (terrainLayer < 0)
+        {
+            Debug.LogWarning("[VehicleCamera] Layer '" + terrainLayerName + "' belum ada. Tambahkan di Tags and Layers; distance culling sengaja dimatikan.", this);
+            return;
+        }
+
+        cam.layerCullSpherical = true;
+
+        // 0 = pakai far clip plane kamera (default dla semua layer lain).
+        float[] distances = new float[32];
+        distances[0] = Mathf.Max(0f, propCullDistance);
+
+        int[] detailLayers =
+        {
+            LayerMask.NameToLayer("PlacedModule"),
+            LayerMask.NameToLayer("Wheel"),
+            LayerMask.NameToLayer("Interactable")
+        };
+
+        for (int i = 0; i < detailLayers.Length; i++)
+        {
+            if (detailLayers[i] >= 0)
+                distances[detailLayers[i]] = Mathf.Max(0f, detailCullDistance);
+        }
+
+        distances[terrainLayer] = cam.farClipPlane;
+        cam.layerCullDistances = distances;
     }
 
     /// <summary>

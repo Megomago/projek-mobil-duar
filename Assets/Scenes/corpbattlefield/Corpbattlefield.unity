@@ -14,12 +14,12 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 9
-  m_Fog: 0
-  m_FogColor: {r: 0.9960785, g: 0.8862746, b: 0.7294118, a: 1}
-  m_FogMode: 3
+  m_Fog: 1
+  m_FogColor: {r: 0.996, g: 0.886, b: 0.729, a: 1}
+  m_FogMode: 1
   m_FogDensity: 0.01
-  m_LinearFogStart: 0
-  m_LinearFogEnd: 300
+  m_LinearFogStart: 1500
+  m_LinearFogEnd: 2650
   m_AmbientSkyColor: {r: 0.45, g: 0.49, b: 0.57, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
@@ -1667,7 +1667,7 @@ GameObject:
   - component: {fileID: 1900000001}
   - component: {fileID: 1900000007}
   - component: {fileID: 1900000008}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Terrain_(0.00, 0.00, 0.00)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6550,13 +6550,13 @@ Terrain:
   m_Enabled: 1
   serializedVersion: 6
   m_TerrainData: {fileID: 15600000, guid: 8841cc7a20fd409cab78b54622c96dd9, type: 2}
-  m_TreeDistance: 5000
+  m_TreeDistance: 800
   m_TreeBillboardDistance: 50
   m_TreeCrossFadeLength: 5
   m_TreeMaximumFullLODCount: 50
   m_DetailObjectDistance: 80
   m_DetailObjectDensity: 1
-  m_HeightmapPixelError: 5
+  m_HeightmapPixelError: 14
   m_SplatMapDistance: 1000
   m_HeightmapMinimumLODSimplification: 0
   m_HeightmapMaximumLOD: 0
@@ -6786,7 +6786,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.1
-  far clip plane: 1000
+  far clip plane: 2800
   field of view: 60
   orthographic: 0
   orthographic size: 5
@@ -6802,7 +6802,7 @@ Camera:
   m_AllowMSAA: 1
   m_AllowDynamicResolution: 0
   m_ForceIntoRT: 0
-  m_OcclusionCulling: 1
+  m_OcclusionCulling: 0
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
 --- !u!81 &1900000016
@@ -6875,6 +6875,10 @@ MonoBehaviour:
   mouseSensitivity: 2
   focusAudioOnVehicle: 1
   vehicleListenerHeight: 1.2
+  configureDistanceCulling: 1
+  propCullDistance: 700
+  detailCullDistance: 600
+  terrainLayerName: Terrain
   maxPosShake: 3
   maxRotShake: 1.8
   shakeFrequency: 28
@@ -6910,7 +6914,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 1, z: -10}
-  m_LocalScale: {x: 900, y: 900, z: 900}
+  m_LocalScale: {x: 2520, y: 2520, z: 2520}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -7832,6 +7836,36 @@ MonoBehaviour:
     key1: {r: 0.3, g: 0.28, b: 0.36, a: 1}
     key2: {r: 0.42, g: 0.45, b: 0.53, a: 1}
     key3: {r: 0.45, g: 0.49, b: 0.57, a: 1}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 21845
+    ctime2: 43690
+    ctime3: 65535
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 21845
+    atime2: 43690
+    atime3: 65535
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 4
+    m_NumAlphaKeys: 4
+  fogColor:
+    serializedVersion: 2
+    key0: {r: 0.05, g: 0.05, b: 0.08, a: 1}
+    key1: {r: 0.25, g: 0.23, b: 0.28, a: 1}
+    key2: {r: 0.7, g: 0.62, b: 0.5, a: 1}
+    key3: {r: 0.996, g: 0.886, b: 0.729, a: 1}
     key4: {r: 0, g: 0, b: 0, a: 0}
     key5: {r: 0, g: 0, b: 0, a: 0}
     key6: {r: 0, g: 0, b: 0, a: 0}
