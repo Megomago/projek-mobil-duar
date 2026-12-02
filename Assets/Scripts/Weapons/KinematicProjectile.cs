@@ -268,7 +268,7 @@ namespace Weapons
 
                 if (_explosionVFXPrefab != null)
                 {
-                    // Helper terpusat: skala seragam + fallback despawn 5 detik.
+                    // Helper terpusat: skala seragam + fallback despawn 1 menit.
                     ExplosionVFX.Spawn(
                         _explosionVFXPrefab,
                         blastPoint,

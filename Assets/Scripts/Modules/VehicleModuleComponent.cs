@@ -365,7 +365,7 @@ public class VehicleModuleComponent : MonoBehaviour
 
     private static void SpawnExplosionVisuals(ModuleTemplate template, Vector3 pos, float radiusMeters)
     {
-        // VFX terpusat: skala seragam untuk semua ledakan + fallback despawn 5 detik
+        // VFX terpusat: skala seragam untuk semua ledakan + fallback despawn 1 menit
         // supaya VFX dari ObjectPool tidak bocor saat explosionVFXDespawnTime = 0.
         if (template.explosionVFXPrefab != null)
         {
