@@ -977,9 +977,15 @@ public class VehicleController : MonoBehaviour
     {
         if (airDragCd <= 0f || frontalArea <= 0f || speedMs < 0.1f) return;
 
+        // Pakai kecepatan horizontal saja: komponen vertikal saat jatuh/melayang
+        // tidak boleh mendorong mobil ke atas/bawah lewat drag.
+        Vector3 horizontalVelocity = Vector3.ProjectOnPlane(_rb.velocity, Vector3.up);
+        float horizontalSpeed = horizontalVelocity.magnitude;
+        if (horizontalSpeed < 0.1f) return;
+
         float airDensity = 1.225f;
-        float dragForceMagnitude = 0.5f * airDensity * speedMs * speedMs * airDragCd * frontalArea;
-        Vector3 dragForce = -_rb.velocity.normalized * dragForceMagnitude;
+        float dragForceMagnitude = 0.5f * airDensity * horizontalSpeed * horizontalSpeed * airDragCd * frontalArea;
+        Vector3 dragForce = -horizontalVelocity.normalized * dragForceMagnitude;
         _rb.AddForce(dragForce, ForceMode.Force);
     }
 
@@ -1033,7 +1039,10 @@ public class VehicleController : MonoBehaviour
 
     private void UpdateSpeedometer()
     {
-        speedMs  = _rb.velocity.magnitude;
+        // Kecepatan untuk RPM/gear/drag = laju horizontal. Komponen vertikal
+        // (jatuh dari tebing/bump) tidak boleh dibaca sebagai "kecepatan mobil".
+        Vector3 horizontalVelocity = Vector3.ProjectOnPlane(_rb.velocity, Vector3.up);
+        speedMs  = horizontalVelocity.magnitude;
         speedKmh = speedMs * 3.6f;
     }
 

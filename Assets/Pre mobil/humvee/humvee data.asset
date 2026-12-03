@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b350e8faa2883947ab13b297ff66abb, type: 3}
+  m_Name: humvee data
+  m_EditorClassIdentifier: 
+  uid: 7bd8d15d9e6b4b4287e1a886642ab47d
+  vehicleName: Humvee
+  vehiclePrefab: {fileID: 7981454853005768437, guid: f46f563adda4d92499d28c56b4add14a,
+    type: 3}
