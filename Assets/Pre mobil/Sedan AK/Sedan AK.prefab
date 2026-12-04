@@ -871,7 +871,7 @@ MonoBehaviour:
   explosionRadius: 5
   explosionForce: 500
   explosionPenetration: 28
-  explosionVFXPrefab: {fileID: 100000, guid: a83e0ffec52c58a47a7af8081a1dab6d, type: 3}
+  explosionVFXPrefab: {fileID: 100000, guid: 06a7735096a49064bac4963673c4f0b3, type: 3}
   explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 8300000, guid: 2a2d68cc9590fd644a6431b74d1537bd, type: 3}
   destroyedPrefab: {fileID: 0}

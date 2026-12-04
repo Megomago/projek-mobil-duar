@@ -193,7 +193,7 @@ public class VehicleController : MonoBehaviour
     [Tooltip("Kekuatan anti-roll bar")]
     public float antiRollForce = 7000f;
     [Tooltip("Pengali anti-roll bar khusus kendaraan AI. 10 = 10x lebih kuat supaya musuh tidak mudah terbalik")]
-    public float aiAntiRollMultiplier = 2f;
+    public float aiAntiRollMultiplier = 2.5f;
 
     [Header("=== DOWNFORCE ===")]
     [Tooltip("Downforce multiplier berdasarkan kecepatan")]
