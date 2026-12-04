@@ -4,7 +4,8 @@ using UnityEngine;
 /// Pengemudi kendaraan musuh (Tahap 2/3).
 /// Seluruh pergerakan disalurkan lewat VehicleController.SetAIInput — TIDAK membaca
 /// Input.GetAxis / tombol player. Target diambil dari EnemyAIBrain di GameObject yang
-/// sama / parent / child, dengan fallback ke mobil atau player aktif.
+/// sama / parent / child (patuh detectionRange). Fallback ke mobil/player aktif hanya
+/// dipakai kalau tidak ada EnemyAIBrain (mis. test).
 /// </summary>
 public class EnemyVehicleDriver : MonoBehaviour
 {
@@ -23,6 +24,14 @@ public class EnemyVehicleDriver : MonoBehaviour
     private float _stuckTimer;
     private float _unstuckTimer;
     private bool _isUnstuck;
+    private bool _isBackingUp;
+    private float _unstuckSteer;
+
+    // Orbit hanya boleh aktif kalau kendaraan target benar-benar lambat.
+    private Transform _currentTarget;
+    private Transform _speedTarget;
+    private Vector3 _lastTargetPosition;
+    private float _targetSlowTimer;
 
     #endregion
 
@@ -34,6 +43,10 @@ public class EnemyVehicleDriver : MonoBehaviour
 
     [Tooltip("Jarak kurang dari ini → BACKUP (mundur menjauh).")]
     [Min(0f)] public float minDistance = 18f;
+
+    [Tooltip("Histeresis keluar dari BACKUP. Mobil baru kembali maju setelah jarak " +
+             "melewati minDistance + nilai ini, supaya tidak flip-flop gigi di batas.")]
+    [Min(0f)] public float backupExitMargin = 4f;
 
     [Range(0f, 1f)] public float chaseThrottle = 1f;
     [Range(0f, 1f)] public float orbitThrottle = 0.45f;
@@ -50,6 +63,15 @@ public class EnemyVehicleDriver : MonoBehaviour
 
     [Tooltip("Arah orbit: 1 atau -1 (sesuaikan kalau mobil memutar ke dalam).")]
     public float orbitDirection = 1f;
+
+    [Header("=== ORBIT ACTIVATION (TARGET SLOW) ===")]
+    [Tooltip("Orbit hanya aktif kalau kecepatan kendaraan target di bawah nilai ini (km/jam). " +
+             "Di atas nilai ini musuh murni mengejar/menghimpit, tidak berbelok tangensial.")]
+    [Min(0f)] public float orbitSpeedThreshold = 5f;
+
+    [Tooltip("Target harus terus-menerus di bawah orbitSpeedThreshold selama ini (detik) " +
+             "sebelum mode orbit diizinkan. Kalau target mengebut lagi, timer di-reset.")]
+    [Min(0f)] public float orbitSlowDuration = 5f;
 
     [Header("=== WHISKER OBSTACLE SENSOR ===")]
     public bool useWhiskers = true;
@@ -136,30 +158,73 @@ public class EnemyVehicleDriver : MonoBehaviour
         bool reverse = false;
 
         Transform target = ResolveTarget();
+        _currentTarget = target;
+
+        // Orbit hanya diizinkan kalau kendaraan target lambat (< orbitSpeedThreshold)
+        // terus-menerus selama orbitSlowDuration. Kalau target mengebut, timer reset
+        // dan musuh kembali murni mengejar (menghimpit), bukan belok tangensial.
+        float targetSpeedKmh = GetTargetSpeedKmh(target);
+        if (target != null && targetSpeedKmh < orbitSpeedThreshold)
+            _targetSlowTimer += Time.deltaTime;
+        else
+            _targetSlowTimer = 0f;
+        bool orbitAllowed = target != null && _targetSlowTimer >= orbitSlowDuration;
+
         if (target != null)
         {
             Vector3 flat = Vector3.ProjectOnPlane(target.position - transform.position, Vector3.up);
             float distance = flat.magnitude;
             Vector3 toTarget = distance > 0.001f ? flat / distance : transform.forward;
 
-            if (distance > chaseDistance)
+            // BACKUP hanya bagian dari mode orbit (target lambat). Saat target masih
+            // bergerak, musuh tidak mundur menjauh — terus himpit dari belakang.
+            bool wantBackup = orbitAllowed && (_isBackingUp
+                ? distance < minDistance + backupExitMargin
+                : distance < minDistance);
+            _isBackingUp = wantBackup;
+
+            if (wantBackup)
             {
-                // CHASE — gas penuh, hidung diarahkan ke target.
-                throttle = chaseThrottle;
-                targetSteer = SteerTowards(toTarget);
+                float forwardSpeed = _rb != null
+                    ? Vector3.Dot(_rb.velocity, transform.forward)
+                    : 0f;
+
+                if (forwardSpeed > 1f)
+                {
+                    // Masih melaju maju → rem dulu. Jangan langsung lempar ke
+                    // gigi R saat kecepatan masih tinggi (bikin mobil nyentak).
+                    throttle = 0f;
+                    brake = 1f;
+                    targetSteer = SteerTowards(toTarget);
+                }
+                else
+                {
+                    // BACKUP — hidung tetap ke target, gigi mundur menjauh.
+                    // Saat mundur arah yaw TERBALIK, jadi setir harus dibalik:
+                    // kalau tidak, hidung malah berputar menjauhi target.
+                    throttle = backupThrottle;
+                    reverse = true;
+                    targetSteer = -SteerTowards(toTarget);
+                }
             }
-            else if (distance >= minDistance)
+            else if (orbitAllowed)
             {
-                // ORBIT/COMBAT — melaju menyamping mengitari target supaya turret leluasa.
-                throttle = orbitThrottle;
+                // CHASE ↔ ORBIT: blend halus, bukan saklar 90° di chaseDistance.
+                // Di dalam orbitRadius = murni orbit; di chaseDistance = murni chase.
+                float orbitRadius = (minDistance + chaseDistance) * 0.5f;
+                float chaseWeight = Mathf.InverseLerp(orbitRadius, chaseDistance, distance);
+
                 Vector3 tangent = Vector3.Cross(Vector3.up, toTarget) * _orbitSign;
-                targetSteer = SteerTowards(tangent);
+                Vector3 desiredDir = Vector3.Lerp(tangent, toTarget, chaseWeight).normalized;
+
+                throttle = Mathf.Lerp(orbitThrottle, chaseThrottle, chaseWeight);
+                targetSteer = SteerTowards(desiredDir);
             }
             else
             {
-                // BACKUP — hidung tetap ke target, gigi mundur menjauh.
-                throttle = backupThrottle;
-                reverse = true;
+                // PURSUIT: target masih bergerak → lurus ke target, gas penuh.
+                // Tidak ada komponen tangensial supaya mobil tidak "belok patah".
+                throttle = chaseThrottle;
                 targetSteer = SteerTowards(toTarget);
             }
 
@@ -170,6 +235,8 @@ public class EnemyVehicleDriver : MonoBehaviour
         {
             // Tanpa target: berhenti, jangan ngas sendiri.
             brake = 1f;
+            _isBackingUp = false;
+            _targetSlowTimer = 0f;
         }
 
         // --- Anti-stuck ---
@@ -180,9 +247,9 @@ public class EnemyVehicleDriver : MonoBehaviour
             brake = 0f;
             reverse = true;
 
-            // Balik arah setir yang sebelumnya dipakai (langsung, bukan pelan-pelan).
-            targetSteer = Mathf.Abs(_smoothedSteer) > 0.05f ? -_smoothedSteer : _orbitSign;
-            _smoothedSteer = targetSteer;
+            // Pakai arah yang dihitung SEKALI saat trigger. Jangan dihitung dari
+            // _smoothedSteer tiap frame — itu menyebabkan roda bergetar kiri-kanan.
+            targetSteer = _unstuckSteer;
 
             if (_unstuckTimer <= 0f)
             {
@@ -202,6 +269,11 @@ public class EnemyVehicleDriver : MonoBehaviour
                 _isUnstuck = true;
                 _unstuckTimer = unstuckDuration;
                 _stuckTimer = 0f;
+
+                // Tentukan arah keluar SATU KALI di sini.
+                _unstuckSteer = Mathf.Abs(_smoothedSteer) > 0.05f
+                    ? -Mathf.Sign(_smoothedSteer)
+                    : _orbitSign;
             }
         }
 
@@ -216,14 +288,22 @@ public class EnemyVehicleDriver : MonoBehaviour
         if (vehicleController == null || !vehicleController.isAI || vehicleController.movementLocked) return;
         if (_rb == null || Mathf.Abs(vehicleController.steerInput) < 0.01f) return;
 
-        // Bantu WheelCollider berbelok di medan pasir (torsi mengikuti arah setir).
-        _rb.AddTorque(Vector3.up * vehicleController.steerInput * assistTorque);
+        // Torsi bantu hanya saat kendaraan benar-benar bergerak. Kalau tetap
+        // dipaksa saat diam, mobil berputar di tempat; saat mundur arah yaw
+        // terbalik sehingga torsinya juga harus ikut dibalik.
+        float forwardSpeed = Vector3.Dot(_rb.velocity, transform.forward);
+        float speedFactor = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 4f);
+        if (speedFactor <= 0.01f) return;
+
+        float assistDirection = forwardSpeed >= 0f ? 1f : -1f;
+        _rb.AddTorque(Vector3.up
+            * (vehicleController.steerInput * assistTorque * speedFactor * assistDirection));
     }
 
     private void OnDisable()
     {
         if (vehicleController != null)
-            vehicleController.SetAIInput(0f, 0f, 1f);
+            vehicleController.SetAIInput(0f, 0f, 1f, 0f, vehicleController.isReverse);
     }
 
     #endregion
@@ -232,9 +312,16 @@ public class EnemyVehicleDriver : MonoBehaviour
 
     private Transform ResolveTarget()
     {
-        if (brain != null && brain.CurrentTarget != null && brain.CurrentTarget.gameObject.activeInHierarchy)
-            return brain.CurrentTarget;
+        // Kalau punya otak, patuhi hasil scan EnemyAIBrain (detectionRange 150m).
+        // Jangan fallback ke player global — itu membuat AI mengejar dari seberang map.
+        if (brain != null)
+        {
+            return (brain.CurrentTarget != null && brain.CurrentTarget.gameObject.activeInHierarchy)
+                ? brain.CurrentTarget
+                : null;
+        }
 
+        // Tanpa otak (mis. test/prefab terpisah): fallback ke target global.
         if (VehicleEntry.ActiveVehicle != null)
             return VehicleEntry.ActiveVehicle.transform;
 
@@ -248,6 +335,53 @@ public class EnemyVehicleDriver : MonoBehaviour
     {
         float angle = Vector3.SignedAngle(transform.forward, desiredDirection.normalized, Vector3.up);
         return Mathf.Clamp(angle / fullSteerAngle, -1f, 1f);
+    }
+
+    /// <summary>
+    /// Kecepatan horizontal target dalam km/jam. Dipakai untuk menentukan apakah
+    /// musuh boleh orbit (target lambat) atau harus terus mengejar/menghimpit.
+    /// </summary>
+    private float GetTargetSpeedKmh(Transform target)
+    {
+        if (target == null)
+        {
+            _speedTarget = null;
+            return 0f;
+        }
+
+        Vector3 currentPos = target.position;
+        if (_speedTarget != target)
+        {
+            _speedTarget = target;
+            _lastTargetPosition = currentPos;
+        }
+
+        float speedKmh;
+        VehicleController targetVehicle = target.GetComponentInParent<VehicleController>();
+        if (targetVehicle != null)
+        {
+            speedKmh = Mathf.Abs(targetVehicle.speedKmh);
+        }
+        else
+        {
+            Rigidbody targetRb = target.GetComponentInParent<Rigidbody>();
+            if (targetRb != null)
+            {
+                speedKmh = Vector3.ProjectOnPlane(targetRb.velocity, Vector3.up).magnitude * 3.6f;
+            }
+            else
+            {
+                // Target jalan kaki / tanpa Rigidbody: pakai perpindahan posisi.
+                Vector3 delta = currentPos - _lastTargetPosition;
+                delta.y = 0f;
+                speedKmh = Time.deltaTime > 0.0001f
+                    ? delta.magnitude / Time.deltaTime * 3.6f
+                    : 0f;
+            }
+        }
+
+        _lastTargetPosition = currentPos;
+        return speedKmh;
     }
 
     private struct WhiskerHit
@@ -268,6 +402,11 @@ public class EnemyVehicleDriver : MonoBehaviour
         if (hit.transform.root == transform.root) return result;
         if (hit.transform.GetComponentInParent<EnemyAIBrain>() != null) return result;
 
+        // Target yang sedang dikejar BUKAN obstacle. Kalau dianggap halangan,
+        // whisker akan menyuruh musuh menghindar/mengurangi gas saat hampir
+        // menabrak — padahal mode pursuit harus terus menghimpit.
+        if (_currentTarget != null && hit.transform.root == _currentTarget.root) return result;
+
         // Terrain landai bisa dilalui; terrain curam dianggap tembok.
         if (hit.collider is TerrainCollider
             && Vector3.Angle(hit.normal, Vector3.up) <= maxTerrainSlope)
@@ -280,15 +419,23 @@ public class EnemyVehicleDriver : MonoBehaviour
 
     private void ApplyWhiskers(ref float throttle, ref float steer)
     {
+        // Proyeksikan forward ke bidang horizontal supaya whisker tidak menembak
+        // tanah saat hidung/suspensi mobil menunduk (pitch).
+        Vector3 flatForward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+        if (flatForward.sqrMagnitude < 0.0001f)
+            flatForward = transform.forward;
+        else
+            flatForward.Normalize();
+
         Vector3 origin = transform.position
-                         + transform.forward * whiskerForwardOffset
+                         + flatForward * whiskerForwardOffset
                          + Vector3.up * whiskerHeight;
 
-        WhiskerHit center = CastWhisker(origin, transform.forward);
+        WhiskerHit center = CastWhisker(origin, flatForward);
         WhiskerHit left = CastWhisker(
-            origin, Quaternion.AngleAxis(-whiskerAngle, Vector3.up) * transform.forward);
+            origin, Quaternion.AngleAxis(-whiskerAngle, Vector3.up) * flatForward);
         WhiskerHit right = CastWhisker(
-            origin, Quaternion.AngleAxis(whiskerAngle, Vector3.up) * transform.forward);
+            origin, Quaternion.AngleAxis(whiskerAngle, Vector3.up) * flatForward);
 
         float avoid = 0f;
         if (center.blocked)
@@ -319,7 +466,13 @@ public class EnemyVehicleDriver : MonoBehaviour
     private void StopAndDisable()
     {
         if (vehicleController != null)
-            vehicleController.SetAIInput(0f, 0f, 1f);
+        {
+            // Rem dulu sambil mempertahankan gigi saat ini, BARU lepas status AI.
+            // Kalau isAI tetap true, GatherInput() player tidak akan pernah
+            // dijalankan → mobil yang dibajak tidak bisa disetir.
+            vehicleController.SetAIInput(0f, 0f, 1f, 0f, vehicleController.isReverse);
+            vehicleController.isAI = false;
+        }
         enabled = false;
     }
 
