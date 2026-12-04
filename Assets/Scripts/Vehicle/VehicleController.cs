@@ -192,6 +192,8 @@ public class VehicleController : MonoBehaviour
     [Header("=== ANTI ROLL BAR ===")]
     [Tooltip("Kekuatan anti-roll bar")]
     public float antiRollForce = 7000f;
+    [Tooltip("Pengali anti-roll bar khusus kendaraan AI. 10 = 10x lebih kuat supaya musuh tidak mudah terbalik")]
+    public float aiAntiRollMultiplier = 3f;
 
     [Header("=== DOWNFORCE ===")]
     [Tooltip("Downforce multiplier berdasarkan kecepatan")]
@@ -990,7 +992,9 @@ public class VehicleController : MonoBehaviour
             ? (-wR.collider.transform.InverseTransformPoint(hitR.point).y - wR.collider.radius) / wR.collider.suspensionDistance
             : 1f;
 
-        float antiRollTorque = (travelL - travelR) * antiRollForce;
+        // Kendaraan AI memakai anti-roll bar yang jauh lebih kuat supaya tidak mudah terbalik.
+        float effectiveAntiRollForce = isAI ? antiRollForce * aiAntiRollMultiplier : antiRollForce;
+        float antiRollTorque = (travelL - travelR) * effectiveAntiRollForce;
 
         if (groundL) _rb.AddForceAtPosition(wL.collider.transform.up * -antiRollTorque, wL.collider.transform.position);
         if (groundR) _rb.AddForceAtPosition(wR.collider.transform.up *  antiRollTorque, wR.collider.transform.position);
