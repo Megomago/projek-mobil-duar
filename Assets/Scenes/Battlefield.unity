@@ -15,12 +15,12 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 9
   m_Fog: 1
-  m_FogColor: {r: 0.996, g: 0.886, b: 0.729, a: 1}
+  m_FogColor: {r: 0.33778608, g: 0.3060813, b: 0.32291764, a: 1}
   m_FogMode: 1
   m_FogDensity: 0.01
   m_LinearFogStart: 1500
   m_LinearFogEnd: 2650
-  m_AmbientSkyColor: {r: 0.45, g: 0.49, b: 0.57, a: 1}
+  m_AmbientSkyColor: {r: 0.32340965, g: 0.31316364, b: 0.39316365, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
@@ -35,7 +35,7 @@ RenderSettings:
   m_DefaultReflectionMode: 0
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
-  m_ReflectionIntensity: 1
+  m_ReflectionIntensity: 0.39836007
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
   m_UseRadianceAmbientProbe: 0
@@ -640,8 +640,8 @@ Light:
   serializedVersion: 10
   m_Type: 1
   m_Shape: 0
-  m_Color: {r: 1, g: 0.9637137, b: 0.88017017, a: 1}
-  m_Intensity: 2
+  m_Color: {r: 1, g: 0.52377003, b: 0.27377003, a: 1}
+  m_Intensity: 0.15737262
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -699,7 +699,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 410087039}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.08816897, y: 0.90054697, z: -0.21666431, w: 0.36646685}
+  m_LocalRotation: {x: 0.011161869, y: 0.8908434, z: -0.021919118, w: 0.45364413}
   m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 0, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1296,7 +1296,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d18c9cc17ad905147b7273bc18d876a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  timeOfDay: 16.07
+  timeOfDay: 17.8
   dayLengthSeconds: 1200
   autoAdvance: 1
   timeScale: 1
@@ -1642,10 +1642,10 @@ MonoBehaviour:
     m_ColorSpace: -1
     m_NumColorKeys: 4
     m_NumAlphaKeys: 4
-  litColor: {r: 1, g: 1, b: 1, a: 1}
-  shadowColor: {r: 0.56, g: 0.62, b: 0.72, a: 1}
-  sunGlowColor: {r: 1, g: 0.96, b: 0.86, a: 1}
-  manualOpacityMultiplier: 1
+  litColor: {r: 0.8700075, g: 0.4747969, b: 0.34657472, a: 1}
+  shadowColor: {r: 0.25918, g: 0.1912337, b: 0.29013792, a: 1}
+  sunGlowColor: {r: 0.92877376, g: 0.42328736, b: 0.21574724, a: 1}
+  manualOpacityMultiplier: 0.803106
   fallbackSunDirection: {x: 0.35, y: 0.6, z: 0.2}
 --- !u!4 &679092318
 Transform:
@@ -1662,6 +1662,128 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &679092414
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 679092417}
+  - component: {fileID: 679092418}
+  - component: {fileID: 679092416}
+  - component: {fileID: 679092415}
+  m_Layer: 0
+  m_Name: Star Dome
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!23 &679092415
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679092414}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 2
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &679092416
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679092414}
+  m_Mesh: {fileID: 0}
+--- !u!4 &679092417
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679092414}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalScale: {x: 2520, y: 2520, z: 2520}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &679092418
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679092414}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1a2b3c4d5e60718293a4b5c6d7e8f90, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  starShader: {fileID: 4800000, guid: a0b1c2d3e4f5061728394a5b6c6d7e8f, type: 3}
+  targetCamera: {fileID: 0}
+  radiusFromFarClip: 0.9
+  followCamera: 1
+  starCount: 1500
+  seed: 1730
+  starSizeMin: 0.0012
+  starSizeMax: 0.0042
+  sizeBias: 0.65
+  brightnessMin: 0.25
+  colorVariation: 0.25
+  starColor: {r: 1, g: 1, b: 1, a: 1}
+  horizonMinY: -0.02
+  horizonFade: 0.12
+  twinkleAmount: 0.2
+  twinkleSpeed: 1.2
+  maxOpacity: 0.7
+  fadeInStartHour: 17
+  fullOnHour: 18.5
+  fadeOutStartHour: 5
+  offHour: 6.5
+  autoTimeOfDay: 0
+  timeOfDayController: {fileID: 657698252}
+  sunLight: {fileID: 410087040}
+  useManualVisibility: 0
+  manualVisibility: 1
 --- !u!1 &696326342
 GameObject:
   m_ObjectHideFlags: 0
@@ -8831,3 +8953,4 @@ SceneRoots:
   - {fileID: 1905112998}
   - {fileID: 1225878776}
   - {fileID: 564870527}
+  - {fileID: 679092417}
