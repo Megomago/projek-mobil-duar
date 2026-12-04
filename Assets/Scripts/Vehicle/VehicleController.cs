@@ -210,6 +210,10 @@ public class VehicleController : MonoBehaviour
     [Tooltip("Kunci input dan gerak kendaraan saat tidak dikendalikan player")]
     public bool movementLocked = true;
 
+    [Header("=== AI SETTINGS ===")]
+    [Tooltip("Centang jika kendaraan ini dikendalikan oleh AI/bot")]
+    public bool isAI = false;
+
     [Header("=== VFX ===")]
     [Tooltip("Otomatis pasang WheelEffects (debu pasir + slip smoke) kalau belum ada")]
     public bool autoAttachWheelEffects = true;
@@ -286,6 +290,13 @@ public class VehicleController : MonoBehaviour
                 gameObject.AddComponent<WheelEffects>();
             if (GetComponent<TireTracks>() == null)
                 gameObject.AddComponent<TireTracks>();
+        }
+
+        // Kendaraan AI menyala sendiri — tidak menunggu tombol starter 'I' dari player.
+        if (isAI)
+        {
+            engineRunning = true;
+            currentRPM = engine.idleRPM;
         }
     }
 
@@ -423,6 +434,9 @@ public class VehicleController : MonoBehaviour
 
     private void GatherInput()
     {
+        // AI mengisi input lewat SetAIInput — jangan biarkan keyboard player menimpa.
+        if (isAI) return;
+
         // Ambil input horizontal (A/D atau Panah Kanan/Kiri)
         steerInput     = Input.GetAxis("Horizontal");
         handbrakeInput = Input.GetKey(KeyCode.Space) ? 1f : 0f;
@@ -527,6 +541,30 @@ public class VehicleController : MonoBehaviour
         if (!_starterPulse) return false;
         _starterPulse = false;
         return true;
+    }
+
+    /// <summary>
+    /// Colokan input khusus untuk script AI. Hanya bekerja jika isAI == true dan tidak movementLocked.
+    /// </summary>
+    public void SetAIInput(float throttle, float steer, float brake = 0f, float handbrake = 0f, bool reverse = false)
+    {
+        if (!isAI || movementLocked) return;
+
+        throttleInput = Mathf.Clamp01(throttle);
+        steerInput = Mathf.Clamp(steer, -1f, 1f);
+        brakeInput = Mathf.Clamp01(brake);
+        handbrakeInput = Mathf.Clamp01(handbrake);
+
+        if (reverse)
+        {
+            isReverse = true;
+            currentGearIndex = 0; // Gear R
+        }
+        else if (isReverse)
+        {
+            isReverse = false;
+            currentGearIndex = 1; // Kembali ke Gear 1
+        }
     }
 
     #endregion
