@@ -226,11 +226,11 @@ public class VehicleStatsManager : MonoBehaviour
             currentBatteryAmount = currentBatteryCapacity;
         }
 
-        if (!isPreviewMode)
-        {
-            if (_vc != null)
-                _vc.engineRunning = false;
-        }
+        // Matikan mesin saat spawn HANYA untuk kendaraan player (biar distarter
+        // manual). Kendaraan AI tidak punya tombol starter — kalau ikut dimatikan
+        // di sini, EnemyVehicleDriver tidak bisa menghidupkannya lagi.
+        if (!isPreviewMode && _vc != null && !_vc.isAI)
+            _vc.engineRunning = false;
     }
 
     void Update()
