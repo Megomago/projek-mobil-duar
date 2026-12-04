@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: humvee base data
   m_EditorClassIdentifier: 
   vehicleName: Humvee
-  baseMass: 1900
+  baseMass: 2800
   chassisArmor: 230
   baseDragCd: 0.4
   baseFrontalArea: 2.2

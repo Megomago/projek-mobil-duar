@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: humvee data
   m_EditorClassIdentifier: 
   uid: 7bd8d15d9e6b4b4287e1a886642ab47d
-  vehicleName: Humvee
+  vehicleName: M1114 Humvee
   vehiclePrefab: {fileID: 7981454853005768437, guid: f46f563adda4d92499d28c56b4add14a,
     type: 3}

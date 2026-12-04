@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &525375053842678351
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2656830907487622775}
+  m_Layer: 0
+  m_Name: internal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2656830907487622775
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 525375053842678351}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.747, y: 0.929, z: -1.43}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 423166155711325895}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1221226150664810343
 GameObject:
   m_ObjectHideFlags: 0
@@ -25,7 +56,7 @@ Transform:
   m_GameObject: {fileID: 1221226150664810343}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0.105, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -150,7 +181,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   partType: 0
-  partName: V8 ADT-DC
+  partName: V8 6.5L GEP Optimizer 6500
   maxHealth: 300
   currentHealth: 0
   isOneHitPart: 0
@@ -175,6 +206,37 @@ MonoBehaviour:
   explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}
   destroyedPrefab: {fileID: 0}
+--- !u!1 &2055427344914521063
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3718367712349170858}
+  m_Layer: 0
+  m_Name: samping kiri
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3718367712349170858
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2055427344914521063}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: 0.7071068, z: -0, w: 0}
+  m_LocalPosition: {x: -0.896, y: 1.1, z: 0.48}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 423166155711325895}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: -90}
 --- !u!1 &2443271344189124012
 GameObject:
   m_ObjectHideFlags: 0
@@ -255,6 +317,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 98782201648305807}
+  - component: {fileID: 6805840629712674514}
   m_Layer: 0
   m_Name: rf
   m_TagString: Untagged
@@ -278,6 +341,85 @@ Transform:
   - {fileID: 398299998770585900}
   - {fileID: 4854373212888297669}
   m_Father: {fileID: 8470349204986633314}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6805840629712674514
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3398194891075465865}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 084e4db7eb5b0264e804b2a97e8dea28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxHealth: 50
+  currentHealth: 0
+  armor: 10
+  wheelMesh: {fileID: 9124369213650120147}
+  wheelCollider: {fileID: 4146268860101744801}
+--- !u!1 &3634615442500072946
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1633582142367560309}
+  m_Layer: 0
+  m_Name: samping kanan
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1633582142367560309
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3634615442500072946}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: -0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: 0.891, y: 1.1, z: -0.757}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 423166155711325895}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -90}
+--- !u!1 &3634848005028170946
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1655560200220195816}
+  m_Layer: 0
+  m_Name: atap
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1655560200220195816
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3634848005028170946}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.747, y: 1.64, z: -0.844}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 423166155711325895}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3932285974960303052
 GameObject:
@@ -571,6 +713,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8283725968693814725}
+  - component: {fileID: 5576670184119215683}
   m_Layer: 0
   m_Name: rb
   m_TagString: Untagged
@@ -595,6 +738,23 @@ Transform:
   - {fileID: 631896167396010474}
   m_Father: {fileID: 8470349204986633314}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5576670184119215683
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5110089589861287920}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 084e4db7eb5b0264e804b2a97e8dea28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxHealth: 50
+  currentHealth: 0
+  armor: 10
+  wheelMesh: {fileID: 3976150532338826181}
+  wheelCollider: {fileID: 4535121751726808920}
 --- !u!1 &5141306651718558174
 GameObject:
   m_ObjectHideFlags: 0
@@ -604,6 +764,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2045408877292582516}
+  - component: {fileID: 325780896939481874}
   m_Layer: 0
   m_Name: lb
   m_TagString: Untagged
@@ -628,6 +789,23 @@ Transform:
   - {fileID: 7930845261476789252}
   m_Father: {fileID: 8470349204986633314}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &325780896939481874
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5141306651718558174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 084e4db7eb5b0264e804b2a97e8dea28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxHealth: 50
+  currentHealth: 0
+  armor: 10
+  wheelMesh: {fileID: 7214569126233376361}
+  wheelCollider: {fileID: 1469184318647346981}
 --- !u!1 &6602041866529707546
 GameObject:
   m_ObjectHideFlags: 0
@@ -637,6 +815,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2779741362319226422}
+  - component: {fileID: 1807584127612537267}
   m_Layer: 0
   m_Name: rf
   m_TagString: Untagged
@@ -661,6 +840,23 @@ Transform:
   - {fileID: 3123786443242399877}
   m_Father: {fileID: 8470349204986633314}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1807584127612537267
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6602041866529707546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 084e4db7eb5b0264e804b2a97e8dea28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxHealth: 50
+  currentHealth: 0
+  armor: 10
+  wheelMesh: {fileID: 3932285974960303052}
+  wheelCollider: {fileID: 6331624160368693306}
 --- !u!1 &6811255865543228139
 GameObject:
   m_ObjectHideFlags: 0
@@ -673,6 +869,7 @@ GameObject:
   - component: {fileID: 5016781492513911509}
   - component: {fileID: 7058282191223056731}
   - component: {fileID: 9035571368999638838}
+  - component: {fileID: 2523989755618885278}
   m_Layer: 0
   m_Name: body
   m_TagString: Untagged
@@ -769,6 +966,102 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: -5495902117074765545, guid: b127d6e47d5c3e148802aba9da896c15, type: 3}
+--- !u!82 &2523989755618885278
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6811255865543228139}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 8300000, guid: 19595c164c7b8c64295bd1c5db99db4a, type: 3}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &7126833109721619991
 GameObject:
   m_ObjectHideFlags: 0
@@ -1017,6 +1310,37 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.31240284, y: 0.7821387, z: 0.77025616}
   m_Center: {x: 0.048870828, y: -0.00010769068, z: -0.0005784332}
+--- !u!1 &7493475385815032480
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 188532749861850450}
+  m_Layer: 0
+  m_Name: kluar
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &188532749861850450
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7493475385815032480}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 1.25, y: 1.03, z: 0.11}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 423166155711325895}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7981454853005768437
 GameObject:
   m_ObjectHideFlags: 0
@@ -1034,8 +1358,8 @@ GameObject:
   - component: {fileID: 2810882048437571668}
   - component: {fileID: 7932312785643316224}
   - component: {fileID: 4515641234076239414}
-  - component: {fileID: 5551202925714622243}
   - component: {fileID: 6280317994890366484}
+  - component: {fileID: 5551202925714622243}
   - component: {fileID: 1929876458599640399}
   - component: {fileID: 1286263656013077115}
   - component: {fileID: 2906003777280700761}
@@ -1066,6 +1390,11 @@ Transform:
   - {fileID: 8470349204986633314}
   - {fileID: 97661413011632818}
   - {fileID: 2432560713111571509}
+  - {fileID: 1655560200220195816}
+  - {fileID: 2656830907487622775}
+  - {fileID: 1633582142367560309}
+  - {fileID: 3718367712349170858}
+  - {fileID: 188532749861850450}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &1729555736812932716
@@ -1131,11 +1460,11 @@ MonoBehaviour:
   wheels:
   - collider: {fileID: 6331624160368693306}
     meshTransform: {fileID: 3452601400038201251}
-    isDriveWheel: 0
+    isDriveWheel: 1
     isSteerWheel: 1
   - collider: {fileID: 4146268860101744801}
     meshTransform: {fileID: 398299998770585900}
-    isDriveWheel: 0
+    isDriveWheel: 1
     isSteerWheel: 1
   - collider: {fileID: 1469184318647346981}
     meshTransform: {fileID: 5965267830831315079}
@@ -1146,11 +1475,11 @@ MonoBehaviour:
     isDriveWheel: 1
     isSteerWheel: 0
   engine:
-    maxTorqueNm: 250
-    idleRPM: 750
-    maxRPM: 6200
-    peakTorqueRPM: 3000
-    flywheelInertia: 0.18
+    maxTorqueNm: 540
+    idleRPM: 650
+    maxRPM: 3600
+    peakTorqueRPM: 1800
+    flywheelInertia: 0.35
     torqueCurve:
       serializedVersion: 2
       m_Curve: []
@@ -1166,31 +1495,27 @@ MonoBehaviour:
   transmissionType: 1
   gearRatios:
   - gearName: R
-    ratio: -3.91
+    ratio: -2.48
   - gearName: 1
-    ratio: 3.36
+    ratio: 2.48
   - gearName: 2
-    ratio: 2.5
+    ratio: 1.48
   - gearName: 3
-    ratio: 1.81
-  - gearName: 4
-    ratio: 1.35
-  - gearName: 5
     ratio: 1
-  - gearName: 6
-    ratio: 0.8
-  finalDriveRatio: 3.9
+  - gearName: 4 Overdrive
+    ratio: 0.75
+  finalDriveRatio: 5.24
   transmissionEfficiency: 0.85
-  autoUpshiftRPM: 4800
-  autoDownshiftRPM: 1800
+  autoUpshiftRPM: 2900
+  autoDownshiftRPM: 1400
   suspension:
-    suspensionDistance: 0.2
-    springRate: 32000
-    damperRate: 4000
-    targetPosition: 0.4
+    suspensionDistance: 0.28
+    springRate: 52000
+    damperRate: 6500
+    targetPosition: 0.45
   wheelFriction:
-    forwardStiffness: 1.2
-    sidewaysStiffness: 1.5
+    forwardStiffness: 1.3
+    sidewaysStiffness: 1.6
     forwardExtremumSlip: 0.5
     sidewaysExtremumSlip: 0.3
     forwardAsymptoteSlip: 1
@@ -1204,17 +1529,18 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  brakeTorque: 2500
+  brakeTorque: 4500
   brakeBias: 0.6
   handbrakeTorque: 4500
   vehicleMass: 1200
   centerOfMassHeight: -0.2
-  antiRollForce: 7000
+  antiRollForce: 15000
   downforceMultiplier: 0.02
   airDragCd: 0.42
   frontalArea: 2.6
   preventWheelSlipRPM: 1
   movementLocked: 1
+  isAI: 0
   autoAttachWheelEffects: 1
   currentRPM: 0
   currentTorqueNm: 0
@@ -1246,8 +1572,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82edc5cc0d2357744a9daa8d2e89c4ed, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  engineAudioSource: {fileID: 0}
-  starterAudioSource: {fileID: 0}
+  engineAudioSource: {fileID: 5551202925714622243}
+  starterAudioSource: {fileID: 2523989755618885278}
   minPitch: 0.6
   maxPitch: 2.8
   idleVolume: 0.3
@@ -1269,7 +1595,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   baseData: {fileID: 11400000, guid: b97d9b4025870604dac36f58a77c332b, type: 2}
-  gridSystem: {fileID: 0}
+  gridSystem: {fileID: 1286263656013077115}
   currentTotalMass: 0
   currentPowerConsumption: 0
   currentPowerGeneration: 0
@@ -1301,7 +1627,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3955582cb80d7974c8fd5133499dfa04, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  cellSprite: {fileID: 0}
+  cellSprite: {fileID: 21300000, guid: 862c0374ba66af449a06a6dc899503b4, type: 3}
   normalColor: {r: 1, g: 1, b: 1, a: 0.3}
   occupiedColor: {r: 1, g: 0, b: 0, a: 0.4}
   previewColor: {r: 1, g: 1, b: 0, a: 0.4}
@@ -1391,18 +1717,18 @@ MonoBehaviour:
   totalWeightText: {fileID: 0}
   showDebugOverlay: 1
   updateRate: 15
---- !u!82 &5551202925714622243
+--- !u!82 &6280317994890366484
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7981454853005768437}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 0}
-  m_PlayOnAwake: 1
+  m_audioClip: {fileID: 8300000, guid: 19595c164c7b8c64295bd1c5db99db4a, type: 3}
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0
@@ -1487,7 +1813,7 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!82 &6280317994890366484
+--- !u!82 &5551202925714622243
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1497,8 +1823,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 0}
-  m_PlayOnAwake: 1
+  m_audioClip: {fileID: 8300000, guid: b0cd99d028403b24c80ea1be86d25dae, type: 3}
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0
@@ -1595,7 +1921,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 779cf94fe5b9ddc4d9903559d3883f55, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  exitPoint: {fileID: 0}
+  exitPoint: {fileID: 188532749861850450}
   interactionPrompt: {fileID: 0}
   enterExitKey: 101
 --- !u!114 &1286263656013077115
@@ -1610,7 +1936,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b021da229c7e4b449a243c5334c520cf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gridZones: []
+  gridZones:
+  - zoneName: atap
+    origin: {fileID: 1655560200220195816}
+    capacity: {x: 6, y: 5}
+    cellSize: 0.25
+    affectDrag: 1
+    isInternalGrid: 0
+  - zoneName: internal
+    origin: {fileID: 2656830907487622775}
+    capacity: {x: 6, y: 5}
+    cellSize: 0.25
+    affectDrag: 0
+    isInternalGrid: 1
+  - zoneName: kanan
+    origin: {fileID: 1633582142367560309}
+    capacity: {x: 2, y: 5}
+    cellSize: 0.25
+    affectDrag: 1
+    isInternalGrid: 0
+  - zoneName: kiri
+    origin: {fileID: 3718367712349170858}
+    capacity: {x: 2, y: 5}
+    cellSize: 0.25
+    affectDrag: 1
+    isInternalGrid: 0
   defaultModulePresets: []
   installedModules: []
 --- !u!114 &2906003777280700761
