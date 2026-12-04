@@ -29,7 +29,7 @@ MonoBehaviour:
   clearanceFront: 4
   clearanceBack: 0
   weight: 50
-  maxHealth: 100
+  maxHealth: 300
   armor: 10
   powerConsumption: 0
   powerGeneration: 0
@@ -44,5 +44,8 @@ MonoBehaviour:
   volatileExplosive: 0
   explosionRadius: 1
   explosionDamage: 100
+  explosionPenetration: 28
+  explosionRadiusMeters: 0
   explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}

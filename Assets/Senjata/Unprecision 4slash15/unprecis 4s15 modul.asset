@@ -12,13 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eb63ac7e609242f499101012a8337637, type: 3}
   m_Name: unprecis 4s15 modul
   m_EditorClassIdentifier: 
+  uid: 6cd6f96861254028a45e6652b812e15b
   moduleName: Unprecision 4/15
   moduleType: 0
   moduleIcon: {fileID: 0}
   weaponData: {fileID: 11400000, guid: e5de1f37ba5e88449a4460b2f8ffe51a, type: 2}
   modulePrefab: {fileID: 0}
-  width: 2
+  width: 3
   height: 2
+  canInternal: 0
   isSmall: 0
   enableClearance: 1
   enableAccessClearance: 1
@@ -42,5 +44,8 @@ MonoBehaviour:
   volatileExplosive: 0
   explosionRadius: 1
   explosionDamage: 100
+  explosionPenetration: 28
+  explosionRadiusMeters: 0
   explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}

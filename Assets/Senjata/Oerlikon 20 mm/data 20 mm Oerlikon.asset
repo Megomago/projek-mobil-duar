@@ -20,8 +20,8 @@ MonoBehaviour:
     type: 3}
   muzzleVelocity: 890
   fireRateRPM: 450
-  attackPower: 80
-  penetration: 210
+  attackPower: 120
+  penetration: 600
   ammoCostPerShot: 1
   maxAmmo: 180
   autoReload: 1
@@ -70,4 +70,5 @@ MonoBehaviour:
   explosiveDamage: 200
   explosiveForce: 500
   explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}

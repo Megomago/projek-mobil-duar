@@ -19,14 +19,14 @@ MonoBehaviour:
   weaponData: {fileID: 11400000, guid: 79af7aa5d5508e147a10727f379d2fb1, type: 2}
   modulePrefab: {fileID: 0}
   width: 2
-  height: 3
+  height: 5
   canInternal: 0
   isSmall: 0
-  enableClearance: 0
+  enableClearance: 1
   enableAccessClearance: 1
   clearanceRight: 0
   clearanceLeft: 0
-  clearanceFront: 0
+  clearanceFront: 5
   clearanceBack: 0
   weight: 50
   maxHealth: 100
@@ -44,5 +44,8 @@ MonoBehaviour:
   volatileExplosive: 0
   explosionRadius: 1
   explosionDamage: 100
+  explosionPenetration: 28
+  explosionRadiusMeters: 0
   explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}
