@@ -1453,6 +1453,7 @@ GameObject:
   - component: {fileID: 8462629948612562815}
   - component: {fileID: 5359721270168292568}
   - component: {fileID: 677971698754450}
+  - component: {fileID: 7150039182736450011}
   m_Layer: 2
   m_Name: Sedan AK musuh
   m_TagString: Enemy
@@ -1628,7 +1629,8 @@ MonoBehaviour:
   airDragCd: 0.42
   frontalArea: 2.6
   preventWheelSlipRPM: 1
-  movementLocked: 1
+  movementLocked: 0
+  isAI: 1
   autoAttachWheelEffects: 1
   currentRPM: 0
   currentTorqueNm: 0
@@ -1648,6 +1650,42 @@ MonoBehaviour:
   speedMs: 0
   wheelSlipRatio: 0
   shiftTorqueFactor: 0
+--- !u!114 &7150039182736450011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8859394471345475044}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91a4607e3ae64cd9aa2283d69992e932, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  vehicleController: {fileID: 246316638623364675}
+  brain: {fileID: 677971698754450}
+  chaseDistance: 45
+  minDistance: 18
+  chaseThrottle: 1
+  orbitThrottle: 0.45
+  backupThrottle: 0.6
+  fullSteerAngle: 45
+  steerRate: 3
+  assistTorque: 600
+  orbitDirection: 1
+  useWhiskers: 1
+  whiskerLength: 10
+  whiskerAngle: 30
+  whiskerForwardOffset: 2.2
+  whiskerHeight: 0.8
+  whiskerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxTerrainSlope: 40
+  blockedThrottleFactor: 0.5
+  stuckSpeedThreshold: 1.5
+  stuckTimeThreshold: 1.5
+  unstuckDuration: 1.8
 --- !u!114 &179251259502191177
 MonoBehaviour:
   m_ObjectHideFlags: 0
