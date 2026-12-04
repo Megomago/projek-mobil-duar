@@ -2384,10 +2384,10 @@ MonoBehaviour:
     damperRate: 4500
     targetPosition: 0.3
   wheelFriction:
-    forwardStiffness: 3
-    sidewaysStiffness: 3
-    forwardExtremumSlip: 0.4
-    sidewaysExtremumSlip: 0.7
+    forwardStiffness: 4
+    sidewaysStiffness: 4
+    forwardExtremumSlip: 0.7
+    sidewaysExtremumSlip: 1
     forwardAsymptoteSlip: 0.8
     sidewaysAsymptoteSlip: 0.5
     extremumValue: 1
@@ -2423,6 +2423,7 @@ MonoBehaviour:
   vehicleMass: 1400
   centerOfMassHeight: -0.3
   antiRollForce: 8000
+  aiAntiRollMultiplier: 3
   downforceMultiplier: 0
   airDragCd: 0.42
   frontalArea: 2.6
