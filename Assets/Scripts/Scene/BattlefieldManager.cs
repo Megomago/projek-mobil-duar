@@ -49,6 +49,7 @@ namespace Weapons
             public Vector3 velocity;
             public Vector3 angular;
             public bool engine;
+            public bool lights;
             public float rpm;
             public int gear;
             public bool reverse;
@@ -152,6 +153,7 @@ namespace Weapons
                     velocity = SceneHandoff.Velocity,
                     angular = SceneHandoff.AngularVelocity,
                     engine = SceneHandoff.EngineRunning,
+                    lights = SceneHandoff.LightsOn,
                     rpm = SceneHandoff.Rpm,
                     gear = SceneHandoff.GearIndex,
                     reverse = SceneHandoff.IsReverse,
@@ -178,6 +180,7 @@ namespace Weapons
                     // Spawn normal: kunci input dulu, jangan freeze rigidbody —
                     // biarkan mobil jatuh & settle, baru di-freeze setelahnya.
                     vc.SetMovementLocked(true, freezeRigidbody: false);
+                    vc.lightsOn = SceneHandoff.LightsOn;
                     StartCoroutine(FreezeVehicleAfterSettle(spawnedVehicle));
                 }
             }
@@ -420,6 +423,7 @@ namespace Weapons
             if (guardRb != null && guardRb.isKinematic) guardRb.isKinematic = false;
 
             vc.engineRunning = s.engine;
+            vc.lightsOn = s.lights;
             if (!full) return;
 
             vc.currentRPM = Mathf.Max(vc.currentRPM, s.rpm);

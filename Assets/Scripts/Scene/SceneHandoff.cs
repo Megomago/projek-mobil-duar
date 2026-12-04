@@ -34,6 +34,7 @@ public static class SceneHandoff
     public static Vector3 AngularVelocity;
 
     public static bool EngineRunning;
+    public static bool LightsOn;
     public static float Rpm;
     public static int GearIndex;
     public static bool IsReverse;
@@ -106,6 +107,11 @@ public static class SceneHandoff
                     {
                         if (sm == null || sm.isPreviewMode) continue;
                         if (sm.gameObject.name != selected) continue;
+
+                        VehicleController parkedVc = sm.GetComponent<VehicleController>();
+                        if (parkedVc != null)
+                            LightsOn = parkedVc.lightsOn;
+
                         CaptureModules(sm.gameObject);
                         return;
                     }
@@ -130,6 +136,7 @@ public static class SceneHandoff
         if (vc != null)
         {
             EngineRunning = vc.engineRunning;
+            LightsOn = vc.lightsOn;
             Rpm = vc.currentRPM;
             GearIndex = vc.currentGearIndex;
             IsReverse = vc.isReverse;
@@ -257,6 +264,7 @@ public static class SceneHandoff
         Velocity = Vector3.zero;
         AngularVelocity = Vector3.zero;
         EngineRunning = false;
+        LightsOn = false;
         Rpm = 0f;
         GearIndex = 1;
         IsReverse = false;
