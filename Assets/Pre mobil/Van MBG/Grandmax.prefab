@@ -777,7 +777,7 @@ Transform:
   m_GameObject: {fileID: 3127609265567871416}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0.89500004, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -802,8 +802,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.88, y: 0.4504575, z: 1}
-  m_Center: {x: 0, y: 0.42637965, z: 0}
+  m_Size: {x: 0.88, y: 0.35609335, z: 1}
+  m_Center: {x: 0, y: -0.3696747, z: 0}
 --- !u!114 &1083906897228153100
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -840,7 +840,7 @@ MonoBehaviour:
   explosionPenetration: 28
   explosionVFXPrefab: {fileID: 100000, guid: 06a7735096a49064bac4963673c4f0b3, type: 3}
   explosionVFXDespawnTime: 0
-  explosionSFX: {fileID: 0}
+  explosionSFX: {fileID: 8300000, guid: 2a2d68cc9590fd644a6431b74d1537bd, type: 3}
   destroyedPrefab: {fileID: 0}
 --- !u!1 &3304918648039631990
 GameObject:
@@ -1615,6 +1615,7 @@ MonoBehaviour:
   vehicleMass: 1400
   centerOfMassHeight: -0.3
   antiRollForce: 7000
+  aiAntiRollMultiplier: 2.5
   downforceMultiplier: 0.02
   airDragCd: 0.5
   frontalArea: 2.6
@@ -2850,7 +2851,7 @@ Transform:
   m_GameObject: {fileID: 8933367829025800327}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.777, z: 0.472}
+  m_LocalPosition: {x: 0, y: 1.672, z: 0.472}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2914,5 +2915,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.58, y: 0.5659237, z: 1}
-  m_Center: {x: 0, y: -0.058566093, z: 0}
+  m_Size: {x: 0.58, y: 0.5392632, z: 1}
+  m_Center: {x: 0, y: -1.0889866, z: 0}
