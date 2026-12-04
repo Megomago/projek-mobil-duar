@@ -142,11 +142,11 @@ public class VehicleStatsManager : MonoBehaviour
         return gs.InstallModule(template, targetZoneName, position, angle, bypassInternal);
     }
 
-    public void UninstallModule(PlacedModule module)
+    public void UninstallModule(PlacedModule module, bool destroySpawnedPrefab = true)
     {
         var gs = ResolveGridSystem();
         if (gs != null)
-            gs.UninstallModule(module);
+            gs.UninstallModule(module, destroySpawnedPrefab);
     }
 
     public void ClearAllModules()
@@ -182,6 +182,13 @@ public class VehicleStatsManager : MonoBehaviour
     public void MarkStatsDirty()
     {
         _statsDirty = true;
+    }
+
+    public void DrainFuelImmediately()
+    {
+        currentFuelAmount = 0f;
+        if (_vc != null)
+            _vc.engineRunning = false;
     }
 
     void Start()
@@ -526,6 +533,8 @@ public class VehicleStatsManager : MonoBehaviour
             currentBatteryAmount += currentBatteryCapacity - oldBatteryCapacity;
         if (currentFuelCapacity > oldFuelCapacity)
             currentFuelAmount += currentFuelCapacity - oldFuelCapacity;
+        currentBatteryAmount = Mathf.Clamp(currentBatteryAmount, 0f, currentBatteryCapacity);
+        currentFuelAmount = Mathf.Clamp(currentFuelAmount, 0f, currentFuelCapacity);
 
         // Hitung total ammo pool & rebuild cache
         totalAmmoPoints = 0f;
@@ -585,4 +594,3 @@ public class VehicleStatsManager : MonoBehaviour
             moduleList.Refresh();
     }
 }
-

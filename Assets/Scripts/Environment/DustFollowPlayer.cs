@@ -33,7 +33,15 @@ public class DustFollowPlayer : MonoBehaviour
 
     Transform _playerCache;
     Vector3 _velocity;
+    Vector3 _fallbackPosition;
     float _nextSearch;
+
+    private void Awake()
+    {
+        // Di scene tujuan, Awake jalan sebelum BattlefieldManager.Start() yang
+        // meng-clear SceneHandoff — jadi sempat ambil posisi mobil lama.
+        _fallbackPosition = SceneHandoff.VehiclePosition;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -52,7 +60,22 @@ public class DustFollowPlayer : MonoBehaviour
     private void LateUpdate()
     {
         Transform target = ResolveTarget();
-        if (target == null) return; // belum ada target → biarkan posisi apa adanya
+        if (target == null)
+        {
+            // Belum ada target (misal ForceEnter gagal) → minimal taruh debu
+            // di posisi mobil sebelum pindah scene, bukan di tengah peta.
+            if (_fallbackPosition != Vector3.zero) transform.position = _fallbackPosition;
+            return;
+        }
+
+        #if UNITY_EDITOR
+        if (Time.frameCount % 120 == 0)
+            Debug.Log("[Dust-DBG] target=" + (target != null ? target.name : "NULL")
+                      + " root=" + transform.position.ToString("F1")
+                      + " active=" + VehicleEntry.ActiveVehicle
+                      + " camTarget=" + (VehicleCamera.Instance != null && VehicleCamera.Instance.target != null
+                                          ? VehicleCamera.Instance.target.name : "NULL"));
+        #endif
 
         Vector3 desired = target.position + offset;
 
@@ -78,18 +101,23 @@ public class DustFollowPlayer : MonoBehaviour
         if (followVehicle && VehicleEntry.ActiveVehicle != null)
             return VehicleEntry.ActiveVehicle.transform;
 
-        if (_playerCache != null && _playerCache.gameObject.activeInHierarchy)
+        // Saat nyetir, kamera sudah dikunci ke mobil — ini fallback paling
+        // reliable kalau ActiveVehicle belum ke-set (misal habis pindah scene).
+        if (VehicleCamera.Instance != null && VehicleCamera.Instance.target != null)
+            return VehicleCamera.Instance.target;
+
+        if (_playerCache != null)
             return _playerCache;
 
-        // Cari ulang berkala buat nangkep player yang di-spawn ulang
-        // (BattlefieldManager / pindah scene).
+        // Cari ulang berkala buat nangkep player yang di-spawn ulang.
+        // includeInactive = true karena player di-nonaktifkan saat masuk mobil.
         if (Time.unscaledTime >= _nextSearch)
         {
             _nextSearch = Time.unscaledTime + searchInterval;
-            PlayerController pc = FindObjectOfType<PlayerController>();
-            if (pc != null)
+            PlayerController[] players = FindObjectsOfType<PlayerController>(true);
+            if (players != null && players.Length > 0)
             {
-                _playerCache = pc.transform;
+                _playerCache = players[0].transform;
                 return _playerCache;
             }
         }

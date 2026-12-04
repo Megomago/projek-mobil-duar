@@ -98,6 +98,9 @@ public class VehicleEntry : MonoBehaviour
 
         _player.gameObject.SetActive(false);
 
+        // VehicleCamera.Update() patuh pada flag ini — jangan biarkan dia
+        // mengunci/membuka cursor secara bertentangan dengan state naik/turun.
+        VehicleCamera.SuppressCursorLock = false;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
@@ -131,6 +134,18 @@ public class VehicleEntry : MonoBehaviour
         #endif
     }
 
+    /// <summary>
+    /// Dipanggil BattlefieldManager setelah spawn di scene tujuan supaya player
+    /// tetap berada di dalam mobil (transisi seamless, misal lewat badai debu).
+    /// </summary>
+    public void ForceEnter(PlayerController player)
+    {
+        if (player == null) return;
+        _player = player;
+        _playerInRange = true;
+        EnterVehicle();
+    }
+
     public void ExitVehicle()
     {
         if (!_isOccupied) return;
@@ -152,6 +167,9 @@ public class VehicleEntry : MonoBehaviour
 
         _player.gameObject.SetActive(true);
 
+        // Lepas cursor sebentar saat transisi keluar. JANGAN suppress permanen:
+        // setelah ini player jalan kaki dan VehicleCamera harus lock lagi, kalau
+        // tidak mouse look di darat memakai cursor yang terlihat.
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 

@@ -261,6 +261,7 @@ public class VehicleController : MonoBehaviour
     // Recoil assist: override brake torque sesaat biar roda bisa slip dari impulso
     private float         _recoilBrakeOverrideTimer = 0f;
     private const float   RECOIL_BRAKE_OVERRIDE_DURATION = 0.1f;
+    private bool          _starterPulse;
 
     private const float RPM_TO_RADS         = Mathf.PI / 30f;
     private const float RADS_TO_RPM         = 30f / Mathf.PI;
@@ -483,9 +484,6 @@ public class VehicleController : MonoBehaviour
                 // tanpa tenaga": audio & RPM free-rev jalan padahal speed/gear diam.
                 if (vsm != null && !vsm.hasFunctionalEngine) return;
 
-                bool hasFuel = vsm == null || vsm.currentFuelAmount > 0f || vsm.isPreviewMode;
-                if (!hasFuel) return;
-
                 // Cek apakah baterai cukup kuat utk starter
                 // Starter mobil butuh daya besar (~1500W) dalam waktu singkat.
                 // Minimal baterai harus > starterMinBatteryWh agar voltase tidak drop.
@@ -493,12 +491,21 @@ public class VehicleController : MonoBehaviour
 
                 if (!hasStarterPower) return;
 
-                engineRunning = true;
+                float starterEnergyWh = starterPowerRequired * 2f / 3600f;
                 if (vsm != null && !vsm.isPreviewMode)
-                {
-                    float starterEnergyWh = starterPowerRequired * 2f / 3600f;
                     vsm.currentBatteryAmount = Mathf.Max(0f, vsm.currentBatteryAmount - starterEnergyWh);
+
+                // Starter tetap bunyi meski fuel habis, selama mesin fisik belum hancur.
+                _starterPulse = true;
+
+                bool hasFuel = vsm == null || vsm.currentFuelAmount > 0f || vsm.isPreviewMode;
+                if (!hasFuel)
+                {
+                    engineRunning = false;
+                    return;
                 }
+
+                engineRunning = true;
             }
         }
 
@@ -513,6 +520,13 @@ public class VehicleController : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.E) && _shiftCooldown <= 0f) ShiftUp();
             if (Input.GetKeyDown(KeyCode.Q) && _shiftCooldown <= 0f) ShiftDown();
         }
+    }
+
+    public bool TryConsumeStarterPulse()
+    {
+        if (!_starterPulse) return false;
+        _starterPulse = false;
+        return true;
     }
 
     #endregion
@@ -963,9 +977,15 @@ public class VehicleController : MonoBehaviour
     {
         if (airDragCd <= 0f || frontalArea <= 0f || speedMs < 0.1f) return;
 
+        // Pakai kecepatan horizontal saja: komponen vertikal saat jatuh/melayang
+        // tidak boleh mendorong mobil ke atas/bawah lewat drag.
+        Vector3 horizontalVelocity = Vector3.ProjectOnPlane(_rb.velocity, Vector3.up);
+        float horizontalSpeed = horizontalVelocity.magnitude;
+        if (horizontalSpeed < 0.1f) return;
+
         float airDensity = 1.225f;
-        float dragForceMagnitude = 0.5f * airDensity * speedMs * speedMs * airDragCd * frontalArea;
-        Vector3 dragForce = -_rb.velocity.normalized * dragForceMagnitude;
+        float dragForceMagnitude = 0.5f * airDensity * horizontalSpeed * horizontalSpeed * airDragCd * frontalArea;
+        Vector3 dragForce = -horizontalVelocity.normalized * dragForceMagnitude;
         _rb.AddForce(dragForce, ForceMode.Force);
     }
 
@@ -1019,7 +1039,10 @@ public class VehicleController : MonoBehaviour
 
     private void UpdateSpeedometer()
     {
-        speedMs  = _rb.velocity.magnitude;
+        // Kecepatan untuk RPM/gear/drag = laju horizontal. Komponen vertikal
+        // (jatuh dari tebing/bump) tidak boleh dibaca sebagai "kecepatan mobil".
+        Vector3 horizontalVelocity = Vector3.ProjectOnPlane(_rb.velocity, Vector3.up);
+        speedMs  = horizontalVelocity.magnitude;
         speedKmh = speedMs * 3.6f;
     }
 

@@ -1,20 +1,27 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// FPSCounter - menampilkan FPS kecil di pojok kiri atas scene Battlefield.
+/// FPSCounter - menampilkan FPS kecil di pojok kiri atas scene Battlefield/Corpbattlefield.
 /// Self-bootstrapping: otomatis muncul tanpa perlu di-drag ke scene (jalan di editor & build).
+///
+/// PENTING: counter punya Canvas sendiri yang DontDestroyOnLoad, tidak menumpang
+/// Canvas scene. Dulu label ditempel ke Canvas scene (atau Canvas badai yang punya
+/// CanvasGroup alpha 0) sehingga ikut hancur/invisible saat pindah scene.
 /// </summary>
 public class FPSCounter : MonoBehaviour
 {
-    private const string TARGET_SCENE = "Battlefield";
+    private static readonly string[] TARGET_SCENES = { "Battlefield", "Corpbattlefield" };
 
     [Header("=== SETTINGS ===")]
     [Tooltip("Interval refresh tampilan (detik) — kecil = responsif, besar = angka stabil")]
     public float updateInterval = 0.5f;
     [Tooltip("Ukuran font")]
     public float fontSize = 14f;
+    [Tooltip("Sorting order Canvas FPS. 32100 = di atas veil badai (32000) supaya tetap kelihatan saat transisi.")]
+    public int sortingOrder = 32100;
 
     private static FPSCounter _instance;
     private TextMeshProUGUI _text;
@@ -22,9 +29,20 @@ public class FPSCounter : MonoBehaviour
     private int _frames;
     private float _currentFps;
 
+    // Domain reload bisa dimatikan lewat "Enter Play Mode Options". Tanpa reset ini,
+    // static Instance bisa menunjuk objek mati dari sesi sebelumnya.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        _instance = null;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
     {
+        // Anti dobel subscribe kalau domain reload dimatikan.
+        SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
         RefreshForScene(SceneManager.GetActiveScene().name);
     }
@@ -36,11 +54,20 @@ public class FPSCounter : MonoBehaviour
 
     private static void RefreshForScene(string sceneName)
     {
-        if (sceneName == TARGET_SCENE)
+        bool isTargetScene = System.Array.IndexOf(TARGET_SCENES, sceneName) >= 0;
+
+        // Unity "fake null": objek yang sudah dihancurkan tetap terlihat bukan null
+        // kalau diakses lewat field statis. Cek komponen + gameObject-nya.
+        if (_instance != null && _instance.gameObject == null)
+            _instance = null;
+
+        if (isTargetScene)
         {
             if (_instance == null)
             {
                 GameObject go = new GameObject("[FPSCounter]");
+                // Ikut lintas scene supaya tidak hancur saat badai mengganti scene.
+                DontDestroyOnLoad(go);
                 _instance = go.AddComponent<FPSCounter>();
             }
         }
@@ -53,15 +80,11 @@ public class FPSCounter : MonoBehaviour
 
     private void Awake()
     {
-        _text = BuildLabel();
+        _text = BuildLabel(CreateOverlayCanvas());
     }
 
-    private TextMeshProUGUI BuildLabel()
+    private TextMeshProUGUI BuildLabel(Canvas canvas)
     {
-        Canvas canvas = FindMainCanvas();
-        if (canvas == null)
-            canvas = CreateOverlayCanvas();
-
         GameObject labelObj = new GameObject("FPS_Label");
         labelObj.transform.SetParent(canvas.transform, false);
 
@@ -82,23 +105,20 @@ public class FPSCounter : MonoBehaviour
         return tmp;
     }
 
-    private static Canvas FindMainCanvas()
+    private Canvas CreateOverlayCanvas()
     {
-        Canvas[] canvases = Object.FindObjectsOfType<Canvas>();
-        foreach (Canvas c in canvases)
-        {
-            if (c.isActiveAndEnabled && c.isRootCanvas)
-                return c;
-        }
-        return canvases.Length > 0 ? canvases[0] : null;
-    }
+        GameObject canvasObj = new GameObject("FPS_Canvas", typeof(Canvas), typeof(CanvasScaler));
+        canvasObj.transform.SetParent(transform, false);
 
-    private static Canvas CreateOverlayCanvas()
-    {
-        GameObject canvasObj = new GameObject("FPS_Canvas");
-        Canvas canvas = canvasObj.AddComponent<Canvas>();
+        Canvas canvas = canvasObj.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 9999;
+        canvas.sortingOrder = sortingOrder;
+
+        CanvasScaler scaler = canvasObj.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
         return canvas;
     }
 

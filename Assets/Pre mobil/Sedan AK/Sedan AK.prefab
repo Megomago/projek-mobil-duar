@@ -1497,7 +1497,7 @@ GameObject:
   - component: {fileID: 5359721270168292568}
   m_Layer: 2
   m_Name: Sedan AK
-  m_TagString: Player
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1711,6 +1711,7 @@ MonoBehaviour:
   engineSpatialBlend: 1
   engineMinDistance: 8
   engineMaxDistance: 60
+  volumeMultiplier: 1
 --- !u!82 &8874008394217940311
 AudioSource:
   m_ObjectHideFlags: 0

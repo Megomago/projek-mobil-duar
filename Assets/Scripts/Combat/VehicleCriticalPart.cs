@@ -76,7 +76,7 @@ public class VehicleCriticalPart : MonoBehaviour
     [Tooltip("Kemampuan ledakan menembus armor target (PEN blast).")]
     public float explosionPenetration = 28f;
     public GameObject explosionVFXPrefab;
-    [Tooltip("Hapus otomatis explosion VFX setelah X detik. 0 = tidak dihapus otomatis (atur durasi di prefab).")]
+    [Tooltip("Hapus otomatis explosion VFX setelah X detik. 0 = pakai fallback 1 menit (60 detik).")]
     public float explosionVFXDespawnTime = 0f;
     public AudioClip explosionSFX;
 
@@ -186,7 +186,7 @@ public class VehicleCriticalPart : MonoBehaviour
                 if (anchor == null || anchor == transform)
                     anchor = transform.parent;
 
-                // Helper terpusat: skala seragam + fallback despawn 5 detik
+                // Helper terpusat: skala seragam + fallback despawn 1 menit
                 // (anti-bocor untuk VFX yang diambil dari ObjectPool).
                 ExplosionVFX.Spawn(
                     explosionVFXPrefab,
@@ -216,6 +216,9 @@ public class VehicleCriticalPart : MonoBehaviour
                 1f,
                 _statsManager);                 // sourceVehicle
         }
+
+        if (_statsManager != null && partType == CriticalPartType.FuelTank)
+            _statsManager.DrainFuelImmediately();
 
         // Nonaktifkan collider & object → stats di-recalculate tanpa part ini
         Collider col = GetComponent<Collider>();

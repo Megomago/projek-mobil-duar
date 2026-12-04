@@ -17,8 +17,10 @@ public static class ExplosionVFX
     /// <summary>
     /// Dipakai kalau explosionVFXDespawnTime &lt;= 0. Tanpa ini, VFX yang diambil
     /// dari ObjectPool tidak pernah dikembalikan dan bocor permanen di scene.
+    /// Default 1 menit (60 detik) — partikelnya biasanya selesai lebih cepat,
+    /// tapi slot pool baru dilepas setelah durasi ini.
     /// </summary>
-    public const float FallbackDespawnTime = 5f;
+    public const float FallbackDespawnTime = 60f;
 
     /// <summary>Rumus skala VFX tunggal untuk semua ledakan.</summary>
     public static float ScaleForRadius(float radiusMeters)
