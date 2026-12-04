@@ -15,15 +15,15 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 9
   m_Fog: 1
-  m_FogColor: {r: 0.01538873, g: 0.01538873, b: 0.024621967, a: 0.3077746}
+  m_FogColor: {r: 0.996, g: 0.886, b: 0.729, a: 1}
   m_FogMode: 1
   m_FogDensity: 0.01
   m_LinearFogStart: 1500
   m_LinearFogEnd: 2650
-  m_AmbientSkyColor: {r: 0.05539943, g: 0.067710415, b: 0.11695435, a: 0.3077746}
+  m_AmbientSkyColor: {r: 0.45, g: 0.49, b: 0.57, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
-  m_AmbientIntensity: 0.3077746
+  m_AmbientIntensity: 1
   m_AmbientMode: 3
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 2100000, guid: 0e4ba3c8a638b4446946a9c10e491f94, type: 2}
@@ -35,7 +35,7 @@ RenderSettings:
   m_DefaultReflectionMode: 0
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
-  m_ReflectionIntensity: 0
+  m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
   m_UseRadianceAmbientProbe: 0
@@ -1006,8 +1006,8 @@ Light:
   serializedVersion: 10
   m_Type: 1
   m_Shape: 0
-  m_Color: {r: 1, g: 0.52377003, b: 0.27377003, a: 1}
-  m_Intensity: 0
+  m_Color: {r: 1, g: 0.99784195, b: 0.9552523, a: 1}
+  m_Intensity: 2
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1065,7 +1065,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 410087039}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.049097184, y: 0.86514163, z: 0.08640669, w: 0.49158245}
+  m_LocalRotation: {x: 0.105183706, y: 0.8944104, z: -0.29280612, w: 0.3212959}
   m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 0, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1978,7 +1978,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d18c9cc17ad905147b7273bc18d876a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  timeOfDay: 18.81
+  timeOfDay: 15.4
   dayLengthSeconds: 1200
   autoAdvance: 1
   timeScale: 1
@@ -2324,10 +2324,10 @@ MonoBehaviour:
     m_ColorSpace: -1
     m_NumColorKeys: 4
     m_NumAlphaKeys: 4
-  litColor: {r: 0.067710415, g: 0.08309915, b: 0.12310984, a: 0.3077746}
-  shadowColor: {r: 0.027699715, g: 0.036932953, b: 0.06463266, a: 0.3077746}
-  sunGlowColor: {r: 0.10772111, g: 0.13849857, b: 0.23083095, a: 0.3077746}
-  manualOpacityMultiplier: 0.22159772
+  litColor: {r: 1, g: 1, b: 1, a: 1}
+  shadowColor: {r: 0.56, g: 0.62, b: 0.72, a: 1}
+  sunGlowColor: {r: 1, g: 0.96, b: 0.86, a: 1}
+  manualOpacityMultiplier: 1
   fallbackSunDirection: {x: 0.35, y: 0.6, z: 0.2}
 --- !u!4 &679092318
 Transform:
