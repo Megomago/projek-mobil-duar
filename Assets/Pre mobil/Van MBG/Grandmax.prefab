@@ -566,8 +566,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.88, y: 0.2988491, z: 1}
-  m_Center: {x: 0, y: 0.35057545, z: 0}
+  m_Size: {x: 0.88, y: 0.4504575, z: 1}
+  m_Center: {x: 0, y: 0.42637965, z: 0}
 --- !u!114 &1083906897228153100
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -602,10 +602,10 @@ MonoBehaviour:
   explosionRadius: 5
   explosionForce: 500
   explosionPenetration: 28
-  explosionVFXPrefab: {fileID: 0}
+  explosionVFXPrefab: {fileID: 100002, guid: 977bc30ff641de44bbf012f86491b775, type: 3}
   explosionVFXDespawnTime: 0
   explosionSFX: {fileID: 0}
-  destroyedPrefab: {fileID: 100000, guid: a817de05addd7b64faa73b34c74013ce, type: 3}
+  destroyedPrefab: {fileID: 0}
 --- !u!1 &3304918648039631990
 GameObject:
   m_ObjectHideFlags: 0
@@ -1383,6 +1383,7 @@ MonoBehaviour:
   frontalArea: 2.6
   preventWheelSlipRPM: 1
   movementLocked: 1
+  isAI: 0
   autoAttachWheelEffects: 1
   currentRPM: 0
   currentTorqueNm: 0
@@ -2654,7 +2655,7 @@ MonoBehaviour:
   explosionVFXPrefab: {fileID: 3330918266733791263, guid: 9b59fcb2a61a1d5498b8231db5ceed58,
     type: 3}
   explosionVFXDespawnTime: 0
-  explosionSFX: {fileID: 0}
+  explosionSFX: {fileID: 8300000, guid: 2a2d68cc9590fd644a6431b74d1537bd, type: 3}
   destroyedPrefab: {fileID: 0}
 --- !u!65 &5932279255782085389
 BoxCollider:

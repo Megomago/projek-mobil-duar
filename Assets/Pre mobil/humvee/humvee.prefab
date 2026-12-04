@@ -34,6 +34,65 @@ Transform:
   - {fileID: 5547080210929852823}
   m_Father: {fileID: 423166155711325895}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3962979445682215529
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 187707279993979928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eefaf09c318dac24ca0432bf0f98ea31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  partType: 5
+  partName: lampu
+  maxHealth: 4
+  currentHealth: 0
+  isOneHitPart: 1
+  armor: 0
+  powerConsumption: 20
+  powerGeneration: 0
+  extraBatteryCapacity: 0
+  extraFuelCapacity: 0
+  ammoPoint: 0
+  currentAmmoPoint: 0
+  extraMaxOutput: 0
+  capacitorCapacity: 0
+  chargeRate: 0
+  hideFromModuleList: 1
+  isLamp: 1
+  volatileExplosive: 0
+  explosionDamage: 200
+  explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
+  explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
+  explosionSFX: {fileID: 0}
+  destroyedPrefab: {fileID: 0}
+--- !u!65 &2083383855721000783
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 187707279993979928}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.33044052, y: 0.17220116, z: 0.19527435}
+  m_Center: {x: -0.03929329, y: 0.102749825, z: -0.02829361}
 --- !u!1 &525375053842678351
 GameObject:
   m_ObjectHideFlags: 0
@@ -166,9 +225,9 @@ MonoBehaviour:
   explosionRadius: 5
   explosionForce: 500
   explosionPenetration: 28
-  explosionVFXPrefab: {fileID: 0}
+  explosionVFXPrefab: {fileID: 100000, guid: a83e0ffec52c58a47a7af8081a1dab6d, type: 3}
   explosionVFXDespawnTime: 0
-  explosionSFX: {fileID: 0}
+  explosionSFX: {fileID: 8300000, guid: 2a2d68cc9590fd644a6431b74d1537bd, type: 3}
   destroyedPrefab: {fileID: 0}
 --- !u!1 &1453249970224685544
 GameObject:
@@ -236,9 +295,9 @@ MonoBehaviour:
   explosionRadius: 5
   explosionForce: 500
   explosionPenetration: 28
-  explosionVFXPrefab: {fileID: 0}
+  explosionVFXPrefab: {fileID: 100002, guid: 977bc30ff641de44bbf012f86491b775, type: 3}
   explosionVFXDespawnTime: 0
-  explosionSFX: {fileID: 0}
+  explosionSFX: {fileID: 8300000, guid: 2a2d68cc9590fd644a6431b74d1537bd, type: 3}
   destroyedPrefab: {fileID: 0}
 --- !u!1 &2055427344914521063
 GameObject:
@@ -2366,6 +2425,65 @@ Transform:
   - {fileID: 2297162082622362963}
   m_Father: {fileID: 423166155711325895}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2052618725646460477
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8008225040023797181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eefaf09c318dac24ca0432bf0f98ea31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  partType: 5
+  partName: lampu
+  maxHealth: 4
+  currentHealth: 0
+  isOneHitPart: 1
+  armor: 0
+  powerConsumption: 20
+  powerGeneration: 0
+  extraBatteryCapacity: 0
+  extraFuelCapacity: 0
+  ammoPoint: 0
+  currentAmmoPoint: 0
+  extraMaxOutput: 0
+  capacitorCapacity: 0
+  chargeRate: 0
+  hideFromModuleList: 1
+  isLamp: 1
+  volatileExplosive: 0
+  explosionDamage: 200
+  explosionRadius: 5
+  explosionForce: 500
+  explosionPenetration: 28
+  explosionVFXPrefab: {fileID: 0}
+  explosionVFXDespawnTime: 0
+  explosionSFX: {fileID: 0}
+  destroyedPrefab: {fileID: 0}
+--- !u!65 &4245152071262037592
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8008225040023797181}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.3349495, y: 0.20569229, z: 0.23843384}
+  m_Center: {x: 0.0309124, y: 0.09293747, z: -0.012992859}
 --- !u!1 &9124369213650120147
 GameObject:
   m_ObjectHideFlags: 0
@@ -2472,122 +2590,3 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3124027, y: 0.7821387, z: 0.77025616}
   m_Center: {x: -0.04887198, y: -0.00010864435, z: -0.0005784332}
-
---- !u!114 &2052618725646460477
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8008225040023797181}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eefaf09c318dac24ca0432bf0f98ea31, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  partType: 5
-  partName: lampu
-  maxHealth: 4
-  currentHealth: 0
-  isOneHitPart: 1
-  armor: 0
-  powerConsumption: 20
-  powerGeneration: 0
-  extraBatteryCapacity: 0
-  extraFuelCapacity: 0
-  ammoPoint: 0
-  currentAmmoPoint: 0
-  extraMaxOutput: 0
-  capacitorCapacity: 0
-  chargeRate: 0
-  hideFromModuleList: 1
-  isLamp: 1
-  volatileExplosive: 0
-  explosionDamage: 200
-  explosionRadius: 5
-  explosionForce: 500
-  explosionPenetration: 28
-  explosionVFXPrefab: {fileID: 0}
-  explosionVFXDespawnTime: 0
-  explosionSFX: {fileID: 0}
-  destroyedPrefab: {fileID: 0}
---- !u!65 &4245152071262037592
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8008225040023797181}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.3349495, y: 0.20569229, z: 0.23843384}
-  m_Center: {x: 0.0309124, y: 0.09293747, z: -0.012992859}
---- !u!114 &3962979445682215529
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 187707279993979928}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eefaf09c318dac24ca0432bf0f98ea31, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  partType: 5
-  partName: lampu
-  maxHealth: 4
-  currentHealth: 0
-  isOneHitPart: 1
-  armor: 0
-  powerConsumption: 20
-  powerGeneration: 0
-  extraBatteryCapacity: 0
-  extraFuelCapacity: 0
-  ammoPoint: 0
-  currentAmmoPoint: 0
-  extraMaxOutput: 0
-  capacitorCapacity: 0
-  chargeRate: 0
-  hideFromModuleList: 1
-  isLamp: 1
-  volatileExplosive: 0
-  explosionDamage: 200
-  explosionRadius: 5
-  explosionForce: 500
-  explosionPenetration: 28
-  explosionVFXPrefab: {fileID: 0}
-  explosionVFXDespawnTime: 0
-  explosionSFX: {fileID: 0}
-  destroyedPrefab: {fileID: 0}
---- !u!65 &2083383855721000783
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 187707279993979928}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.33044052, y: 0.17220116, z: 0.19527435}
-  m_Center: {x: -0.03929329, y: 0.102749825, z: -0.02829361}

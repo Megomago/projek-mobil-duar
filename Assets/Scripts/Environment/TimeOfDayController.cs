@@ -118,6 +118,11 @@ public class TimeOfDayController : MonoBehaviour
     public int Hour => Mathf.FloorToInt(timeOfDay);
     public int Minute => Mathf.FloorToInt((timeOfDay - Mathf.Floor(timeOfDay)) * 60f);
 
+    /// <summary>
+    /// Instance aktif di scene. Dipakai script lain (mis. AI musuh) untuk membaca jam in-game.
+    /// </summary>
+    public static TimeOfDayController Instance { get; private set; }
+
     public float SunElevation { get; private set; }
 
     [Tooltip("0 = siang terang, 1 = malam penuh.")]
@@ -125,6 +130,7 @@ public class TimeOfDayController : MonoBehaviour
 
     void OnEnable()
     {
+        Instance = this;
         MigrateNightSettings();
         ResolveReferences();
         Apply();
@@ -132,6 +138,7 @@ public class TimeOfDayController : MonoBehaviour
 
     void OnDisable()
     {
+        if (Instance == this) Instance = null;
         RestoreExtraLights();
         RestoreBakedLighting();
     }

@@ -26,6 +26,7 @@ public class EnemyVehicleDriver : MonoBehaviour
     private bool _isUnstuck;
     private bool _isBackingUp;
     private float _unstuckSteer;
+    private TimeOfDayController _timeOfDay;
 
     // Orbit hanya boleh aktif kalau kendaraan target benar-benar lambat.
     private Transform _currentTarget;
@@ -95,6 +96,16 @@ public class EnemyVehicleDriver : MonoBehaviour
     [Min(0f)] public float stuckTimeThreshold = 1.5f;
     [Min(0f)] public float unstuckDuration = 1.8f;
 
+    [Header("=== NIGHT LIGHTS ===")]
+    [Tooltip("Kalau aktif, lampu kendaraan musuh menyala otomatis saat malam.")]
+    public bool autoLightsAtNight = true;
+
+    [Tooltip("Jam mulai menyalakan lampu (format 24 jam). 17.5 = 17:30.")]
+    [Range(0f, 24f)] public float lightsOnTime = 17.5f;
+
+    [Tooltip("Jam mematikan lampu di pagi hari (format 24 jam). 6 = 06:00.")]
+    [Range(0f, 24f)] public float lightsOffTime = 6f;
+
     #endregion
 
     #region --- LIFECYCLE ---
@@ -137,6 +148,10 @@ public class EnemyVehicleDriver : MonoBehaviour
         }
         if (vehicleController.movementLocked)
             vehicleController.SetMovementLocked(false, false);
+
+        _timeOfDay = TimeOfDayController.Instance;
+        if (_timeOfDay == null)
+            _timeOfDay = FindObjectOfType<TimeOfDayController>();
     }
 
     private void Update()
@@ -150,6 +165,8 @@ public class EnemyVehicleDriver : MonoBehaviour
             StopAndDisable();
             return;
         }
+
+        UpdateNightLights();
 
         float throttle = 0f;
         float brake = 0f;
@@ -461,6 +478,28 @@ public class EnemyVehicleDriver : MonoBehaviour
 
         if (avoid != 0f)
             steer = avoid; // penghindaran diprioritaskan di atas steering state machine
+    }
+
+    /// <summary>
+    /// Nyalakan lampu kendaraan musuh otomatis saat jam in-game masuk malam.
+    /// Jendela waktu bisa lewat tengah malam (mis. 17:30 → 06:00).
+    /// </summary>
+    private void UpdateNightLights()
+    {
+        if (!autoLightsAtNight || vehicleController == null) return;
+
+        if (_timeOfDay == null)
+        {
+            _timeOfDay = TimeOfDayController.Instance;
+            if (_timeOfDay == null) return;
+        }
+
+        float t = _timeOfDay.timeOfDay;
+        bool shouldBeOn = lightsOnTime <= lightsOffTime
+            ? (t >= lightsOnTime && t < lightsOffTime)   // jendela di hari yang sama
+            : (t >= lightsOnTime || t < lightsOffTime);  // jendela lewat tengah malam
+
+        vehicleController.lightsOn = shouldBeOn;
     }
 
     private void StopAndDisable()

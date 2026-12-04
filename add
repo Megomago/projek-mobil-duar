@@ -1,0 +1,83 @@
+[1mdiff --git a/Assets/Scripts/Weapons/KinematicProjectile.cs b/Assets/Scripts/Weapons/KinematicProjectile.cs[m
+[1mindex c1dc644..266f0ea 100644[m
+[1m--- a/Assets/Scripts/Weapons/KinematicProjectile.cs[m
+[1m+++ b/Assets/Scripts/Weapons/KinematicProjectile.cs[m
+[36m@@ -295,6 +295,18 @@[m [mnamespace Weapons[m
+                 if (_explosionSFX != null)[m
+                     AudioPool.PlayClipAtPoint(_explosionSFX, blastPoint, 1f, Random.Range(0.92f, 1.08f), 1f, 150f);[m
+ [m
+[32m+[m[32m                // Indikator arah: HE/explosive yang mengenai kendaraan player.[m
+[32m+[m[32m                // Tetap merah kalau impact langsung ke roda / modul / critical part.[m
+[32m+[m[32m                if (statsMgr != null && HitDirectionIndicator.IsPlayerVehicle(statsMgr))[m
+[32m+[m[32m                {[m
+[32m+[m[32m                    bool blastCritical = proxy != null &&[m
+[32m+[m[32m                        (proxy.criticalPart != null ||[m
+[32m+[m[32m                         proxy.wheelHealth != null ||[m
+[32m+[m[32m                         proxy.moduleComponent != null);[m
+[32m+[m
+[32m+[m[32m                    HitDirectionIndicator.ReportIncoming(hit.point, _currentVelocity, blastCritical);[m
+[32m+[m[32m                }[m
+[32m+[m
+                 #if UNITY_EDITOR[m
+                 Debug.Log($"[EXPLOSIVE] {blast.totalDamageDealt:F1} dmg efektif / {blast.hitCount} hit (raw {_explosiveDamage}, radius {_explosiveRadius}m) at {blastPoint}");[m
+                 #endif[m
+[36m@@ -310,6 +322,7 @@[m [mnamespace Weapons[m
+             string fbName = null;[m
+             bool fbDestroyed = false;[m
+             bool fbKilled = false;[m
+[32m+[m[32m            bool fbCritical = false;[m
+ [m
+             // Bukan kendaraan — cek SimpleTarget dulu sebelum skip[m
+             if (proxy == null && statsMgr == null)[m
+[36m@@ -370,6 +383,7 @@[m [mnamespace Weapons[m
+                 result = ApplyModuleDamage(hitModule, statsMgr);[m
+                 fbName = fbTemplate != null ? fbTemplate.moduleName : "Module";[m
+                 fbDestroyed = hitModule.currentHealth <= 0f;[m
+[32m+[m[32m                fbCritical = true;[m
+                 goto AFTER_DAMAGE;[m
+             }[m
+ [m
+[36m@@ -382,6 +396,7 @@[m [mnamespace Weapons[m
+                 result = ApplyModuleDamage(fbPlaced, statsMgr);[m
+                 fbName = fbTemplate != null ? fbTemplate.moduleName : "Module";[m
+                 fbDestroyed = fbPlaced.currentHealth <= 0f;[m
+[32m+[m[32m                fbCritical = true;[m
+                 goto AFTER_DAMAGE;[m
+             }[m
+ [m
+[36m@@ -400,6 +415,7 @@[m [mnamespace Weapons[m
+                 fbName = fbTemplate != null ? fbTemplate.moduleName : "Module";[m
+                 fbDestroyed = modComp.isDestroyed;[m
+                 dbgType = "module";[m
+[32m+[m[32m                fbCritical = true;[m
+                 goto AFTER_DAMAGE;[m
+             }[m
+ [m
+[36m@@ -411,6 +427,7 @@[m [mnamespace Weapons[m
+                 wheelHealth.TakeDamage(result.Value.damage);[m
+                 fbName = "Wheel";[m
+                 fbDestroyed = wheelHealth.isDestroyed;[m
+[32m+[m[32m                fbCritical = true;[m
+                 #if UNITY_EDITOR[m
+                 Debug.Log($"[WHEEL] {wheelHealth.gameObject.name} ATK:{_atk} PEN:{_pen} DEF:{wheelHealth.armor} → DMG:{result.Value.damage} PIERCE:{result.Value.pierce} EXIT:{result.Value.exitVel} | HP:{wheelHealth.currentHealth}/{wheelHealth.maxHealth}");[m
+                 #endif[m
+[36m@@ -429,6 +446,7 @@[m [mnamespace Weapons[m
+                 critPart.TakeDamage(result.Value.damage);[m
+                 fbName = critPart.partName;[m
+                 fbDestroyed = critPart.currentHealth <= 0f;[m
+[32m+[m[32m                fbCritical = true;[m
+                 goto AFTER_DAMAGE;[m
+             }[m
+ [m
+[36m@@ -455,6 +473,11 @@[m [mnamespace Weapons[m
+             }[m
+ [m
+         AFTER_DAMAGE:[m
+[32m+[m[32m            // ——— INDIKATOR ARAH TEMBAKAN (player sebagai korban) ———[m
+[32m+[m[32m            // Kuning = chassis/hull, merah = critical part / roda / modul kendaraan player.[m
+[32m+[m[32m            if (statsMgr != null && HitDirectionIndicator.IsPlayerVehicle(statsMgr))[m
+[32m+[m[32m                HitDirectionIndicator.ReportIncoming(hit.point, _currentVelocity, fbCritical);[m
+[32m+[m
+             // ——— HIT FEEDBACK HUD (War Thunder style) — hanya saat penembak = kendaraan player ———[m
+             if (fbName != null && HitFeedbackHUD.IsPlayerShooter(_ownerStatsManager))[m
+             {[m
