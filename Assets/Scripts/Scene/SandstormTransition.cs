@@ -36,6 +36,16 @@ public class SandstormTransition : MonoBehaviour
     AsyncOperation _pendingOp;
     string _afterAbortScene;
 
+    // Tahap transisi. Dipakai BusyWatchdog supaya dia bisa membedakan
+    // "badai masih ramp-in" (cepat) vs "scene sedang di-load" (boleh lama).
+    const int StageIdle = 0;
+    const int StageRampIn = 1;
+    const int StageLoading = 2;
+    const int StageAudio = 3;
+    const int StageRampOut = 4;
+    int _stage = StageIdle;
+    bool _aborted;
+
     // --- 2D audio bridge (tidak ikut scene, spatialBlend = 0) ---
     AudioSource _bridgeSource;
     EngineAudio _originEngineAudio;
@@ -145,12 +155,48 @@ public class SandstormTransition : MonoBehaviour
 
     private IEnumerator BusyWatchdog()
     {
+        float stall = 0f;
+        int lastStage = -1;
+        float lastProgress = -1f;
+
         while (true)
         {
-            yield return new WaitForSecondsRealtime(10f);
-            if (_busy)
+            yield return null;
+
+            if (!_busy)
             {
-                Debug.LogWarning("[SandstormTransition] Busy nyangkut >10 detik — di-reset otomatis.");
+                stall = 0f;
+                lastStage = -1;
+                lastProgress = -1f;
+                continue;
+            }
+
+            // Progress nyata = ganti tahap atau progress load naik. Selama ada
+            // progress, transisi TIDAK dianggap nyangkut (scene gede boleh lama).
+            float progress = _pendingOp != null ? _pendingOp.progress : -1f;
+            bool changed = _stage != lastStage || Mathf.Abs(progress - lastProgress) > 0.001f;
+            lastStage = _stage;
+            lastProgress = progress;
+            if (changed)
+            {
+                stall = 0f;
+                continue;
+            }
+
+            // PENTING: pakai waktu simulasi, bukan WaitForSecondsRealtime.
+            // Kalau pakai realtime, frame hitch panjang (GC / streaming aset di
+            // mesin lambat) bikin watchdog mikir "10 detik lewat" padahal badai
+            // baru kelihatan ~0.2 detik (unscaledDeltaTime per frame di-clamp).
+            // Itu yang dulu memotong transisi sebelum LoadSceneAsync sempat jalan.
+            stall += Mathf.Min(Time.unscaledDeltaTime, 0.25f);
+
+            // Loading scene boleh lama; tahap lain harus cepat.
+            float limit = _stage == StageLoading ? 120f : 30f;
+            if (stall >= limit)
+            {
+                Debug.LogWarning("[SandstormTransition] Busy nyangkut >" + limit.ToString("F0")
+                                 + " dtk (stage=" + _stage + ") — di-reset otomatis.");
+                stall = 0f;
                 Abort();
             }
         }
@@ -357,10 +403,26 @@ public class SandstormTransition : MonoBehaviour
         StopBridge();
     }
 
-    public void Play(string scene)
+    /// <summary>
+    /// Mulai transisi. Return false kalau sedang sibuk / scene tidak valid,
+    /// supaya trigger tahu transisi TIDAK jadi jalan (jangan dikunci sekali).
+    /// </summary>
+    public bool Play(string scene)
     {
-        if (_busy || string.IsNullOrEmpty(scene)) return;
+        if (_busy || string.IsNullOrEmpty(scene)) return false;
+
+        if (!Application.CanStreamedLevelBeLoaded(scene))
+        {
+            Debug.LogError("[SandstormTransition] Scene '" + scene
+                           + "' tidak ada di Build Settings — transisi dibatalkan.");
+            return false;
+        }
+
+        _stage = StageIdle;
+        _aborted = false;
+        _busy = true;
         _transitionRoutine = StartCoroutine(Transition(scene));
+        return true;
     }
 
     /// <summary>
@@ -370,23 +432,30 @@ public class SandstormTransition : MonoBehaviour
     /// <param name="nextScene">Kalau diisi, scene itu diload setelah possible pending load selesai.</param>
     public void Abort(string nextScene = null)
     {
-        // State handoff tidak boleh ikut ke Garasi / ke entry Battlefield
-        // berikutnya. Tanpa reset, badai yang di-abort bisa membuat scene
-        // Battlefield berikutnya memakai jalur "seamless" (ForceEnter) padahal
-        // player masuk dari garasi.
-        SceneHandoff.Reset();
+        bool leavingScene = !string.IsNullOrEmpty(nextScene);
+        bool pendingWillActivate = _pendingOp != null && !_pendingOp.isDone;
+
+        // Reset state handoff kalau memang batal total / pindah ke Garasi.
+        // TAPI kalau abort terjadi saat load scene tujuan masih pending (mis.
+        // watchdog), scene itu tetap akan aktif — biarkan handoff-nya hidup
+        // supaya player tetap masuk mobil, bukan spawn jalan kaki.
+        if (leavingScene || !pendingWillActivate)
+            SceneHandoff.Reset();
 
         // Cursor bebas dipakai saat abort. Kalau abort TIDAK pindah scene
         // (mis. watchdog reset), jangan suppress permanen — gameplay harus
         // kembali mengunci cursor. Kalau pindah scene, suppress sampai scene
         // tujuan benar-benar aktif supaya VehicleCamera tidak mengunci ulang.
-        bool leavingScene = !string.IsNullOrEmpty(nextScene);
         VehicleCamera.SuppressCursorLock = leavingScene;
         if (leavingScene)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
+
+        // Tandai abort SEBELUM StopCoroutine: kalau Unity sempat menjalankan
+        // blok finally, cleanup-nya tidak boleh menimpa fade-out bridge.
+        _aborted = true;
 
         // Hentikan HANYA transisi — watchdog harus tetap hidup (M1).
         if (_transitionRoutine != null)
@@ -395,6 +464,7 @@ public class SandstormTransition : MonoBehaviour
             _transitionRoutine = null;
         }
         _busy = false;
+        _stage = StageIdle;
 
         // ESC saat rampIn: kembalikan volume EngineAudio mobil asal, fade bridge
         // keluar, baru Stop(). Tidak langsung mematikan sumber mobil asal.
@@ -439,83 +509,116 @@ public class SandstormTransition : MonoBehaviour
 
     private IEnumerator Transition(string scene)
     {
-        _busy = true;
-        bool useBridge = TryStartBridge();
+        bool useBridge = false;
+        bool completed = false;
 
-        // 1) badai masuk — mobil asal tetap tracking live RPM, bridge ikut naik
-        float t = 0f;
-        while (t < rampIn)
+        // try/finally: kalau ada exception di tengah transisi (atau coroutine
+        // mati karena hal lain), layar TIDAK boleh tetap ketutup badai dan
+        // _busy TIDAK boleh nyangkut. Dulu kasus ini bikin trigger mati total
+        // sampai watchdog 10 detik dan scene tidak pernah ke-load.
+        try
         {
-            t += Time.unscaledDeltaTime;
-            float k = Mathf.SmoothStep(0f, 1f, t / rampIn);
-            SetStorm(k);
-            if (useBridge) MirrorBridgeToOrigin(k);
-            yield return null;
-        }
-        SetStorm(1f);
+            useBridge = TryStartBridge();
 
-        if (useBridge)
-        {
-            MirrorBridgeToOrigin(1f);
-            // Veil 100% → kunci waveform & matikan source lama SEBELUM scene aktif.
-            LockBridgeBeforeActivation();
-        }
-
-        // 2) lepas partikel DULU sebelum scene lama hancur
-        DetachFromCamera();
-
-        AsyncOperation op = SceneManager.LoadSceneAsync(scene);
-        _pendingOp = op;
-        if (op == null)
-        {
-            Debug.LogError("[SandstormTransition] Scene '" + scene + "' tidak ada di Build Settings!");
-            SetStorm(0f);
-            if (useBridge) StartCoroutine(FadeOutBridgeAfterAbort());
-            _busy = false;
-            yield break;
-        }
-        op.allowSceneActivation = false;
-
-        float hold = 0f;
-        while (!op.isDone)
-        {
-            hold += Time.unscaledDeltaTime;
-            if (op.progress >= 0.9f && hold >= holdAtPeak)
-                op.allowSceneActivation = true;
-            yield return null;
-        }
-
-        yield return null; // kasih Awake/Start scene baru jalan dulu
-        AttachToCamera();
-
-        // Tunggu EngineAudio scene tujuan BENAR-BENAR nyala & timeSamples-nya
-        // tersinkron. Jangan balap dengan ApplySeamlessNextFrame's yield return null.
-        if (useBridge)
-        {
-            float wait = 0f;
-            while (!_destinationAudioReady && wait < 5f)
+            // 1) badai masuk — mobil asal tetap tracking live RPM, bridge ikut naik
+            _stage = StageRampIn;
+            float t = 0f;
+            while (t < rampIn)
             {
-                wait += Time.unscaledDeltaTime;
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.SmoothStep(0f, 1f, t / rampIn);
+                SetStorm(k);
+                if (useBridge) MirrorBridgeToOrigin(k);
                 yield return null;
             }
-            yield return CrossfadeBridgeToDestination();
-        }
+            SetStorm(1f);
 
-        // 3) badai reda → scene 3 kelihatan
-        t = 0f;
-        while (t < rampOut)
-        {
-            t += Time.unscaledDeltaTime;
-            SetStorm(1f - Mathf.SmoothStep(0f, 1f, t / rampOut));
-            yield return null;
+            if (useBridge)
+            {
+                MirrorBridgeToOrigin(1f);
+                // Veil 100% → kunci waveform & matikan source lama SEBELUM scene aktif.
+                LockBridgeBeforeActivation();
+            }
+
+            // 2) lepas partikel DULU sebelum scene lama hancur
+            DetachFromCamera();
+
+            _stage = StageLoading;
+            AsyncOperation op = SceneManager.LoadSceneAsync(scene);
+            _pendingOp = op;
+            if (op == null)
+            {
+                Debug.LogError("[SandstormTransition] Scene '" + scene + "' gagal di-load!");
+                yield break;
+            }
+            op.allowSceneActivation = false;
+
+            float hold = 0f;
+            while (!op.isDone)
+            {
+                hold += Time.unscaledDeltaTime;
+                if (op.progress >= 0.9f && hold >= holdAtPeak)
+                    op.allowSceneActivation = true;
+                yield return null;
+            }
+
+            yield return null; // kasih Awake/Start scene baru jalan dulu
+            AttachToCamera();
+
+            // Tunggu EngineAudio scene tujuan BENAR-BENAR nyala & timeSamples-nya
+            // tersinkron. Jangan balap dengan ApplySeamlessNextFrame's yield return null.
+            if (useBridge)
+            {
+                _stage = StageAudio;
+                float wait = 0f;
+                while (!_destinationAudioReady && wait < 5f)
+                {
+                    wait += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+                yield return CrossfadeBridgeToDestination();
+            }
+
+            // 3) badai reda → scene 3 kelihatan
+            _stage = StageRampOut;
+            t = 0f;
+            while (t < rampOut)
+            {
+                t += Time.unscaledDeltaTime;
+                SetStorm(1f - Mathf.SmoothStep(0f, 1f, t / rampOut));
+                yield return null;
+            }
+            SetStorm(0f);
+            completed = true;
         }
-        SetStorm(0f);
-        _busy = false;
-        _pendingOp = null;
-        _transitionRoutine = null;
-        #if UNITY_EDITOR
-        Debug.Log("[SandstormTransition] Selesai, busy=false");
-        #endif
+        finally
+        {
+            // Jangan pernah biarkan AsyncOperation pending dengan
+            // allowSceneActivation=false — load berikutnya bisa ikut nyangkut.
+            if (_pendingOp != null && !_pendingOp.isDone)
+                _pendingOp.allowSceneActivation = true;
+
+            if (!completed && !_aborted)
+            {
+                // Transisi gagal di tengah jalan: matikan badai supaya scene
+                // tujuan tidak tertutup selamanya, dan lepas partikel dari
+                // kamera lama. (Kalau selesai normal, emitter HARUS tetap
+                // menempel di kamera untuk transisi berikutnya.)
+                SetStorm(0f);
+                DetachFromCamera();
+                if (useBridge && _bridgeActive) StopBridge();
+            }
+
+            _busy = false;
+            _pendingOp = null;
+            _transitionRoutine = null;
+            _stage = StageIdle;
+            _aborted = false;
+
+            #if UNITY_EDITOR
+            Debug.Log("[SandstormTransition] Selesai, busy=false");
+            #endif
+        }
     }
 
     private void SetStorm(float k)

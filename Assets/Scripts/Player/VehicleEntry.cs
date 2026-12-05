@@ -66,12 +66,28 @@ public class VehicleEntry : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(enterExitKey))
+        if (!Input.GetKeyDown(enterExitKey)) return;
+
+        if (_isOccupied)
         {
-            if (_isOccupied)
-                ExitVehicle();
-            else if (_playerInRange && _player != null)
-                EnterVehicle();
+            // Jangan izinkan turun di tengah badai / teleport. Dulu input E
+            // yang nyasar (atau ditekan pas transisi) langsung memanggil
+            // ExitVehicle(), jadi player tiba-tiba sudah di luar mobil.
+            if (TransitionInProgress) return;
+            ExitVehicle();
+        }
+        else if (_playerInRange && _player != null)
+        {
+            EnterVehicle();
+        }
+    }
+
+    private static bool TransitionInProgress
+    {
+        get
+        {
+            SandstormTransition storm = SandstormTransition.Instance;
+            return storm != null && (storm.IsBusy || storm.HasPendingSceneLoad);
         }
     }
 

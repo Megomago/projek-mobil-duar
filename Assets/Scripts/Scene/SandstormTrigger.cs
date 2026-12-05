@@ -21,15 +21,48 @@ public class SandstormTrigger : MonoBehaviour
 
     private bool _fired;
 
+    // Jeda kecil sebelum trigger boleh mencoba lagi (mis. transisi masih
+    // pending / baru di-abort). Nyegah spam Play tiap physics frame.
+    private float _nextRetryTime;
+    private float _lastErrorLogTime;
+
     private void Reset()
     {
         Collider c = GetComponent<Collider>();
         if (c != null) c.isTrigger = true;
     }
 
+    private void Update()
+    {
+        // Kalau transisi batal (mis. di-abort watchdog / ESC) dan scene TETAP
+        // sama, buka lagi trigger-nya. Dulu _fired tetap true → player yang
+        // gagal ke-teleport tidak akan pernah bisa memicu badai lagi.
+        if (!_fired) return;
+
+        SandstormTransition storm = SandstormTransition.Instance;
+        if (storm == null) return;
+        if (storm.IsBusy || storm.HasPendingSceneLoad) return;
+
+        if (SceneManager.GetActiveScene().name != targetScene)
+            _fired = false;
+    }
+
     private void OnTriggerEnter(Collider other)
     {
+        TryTrigger(other);
+    }
+
+    // Jaring pengaman: kalau OnTriggerEnter kena saat transisi lain masih
+    // sibuk (Play ditolak), coba lagi selama mobil masih di dalam trigger.
+    private void OnTriggerStay(Collider other)
+    {
+        if (!_fired) TryTrigger(other);
+    }
+
+    private void TryTrigger(Collider other)
+    {
         if (_fired && triggerOnce) return;
+        if (Time.unscaledTime < _nextRetryTime) return;
 
         // Scene 3 sekarang kloningan Battlefield → trigger-nya ikut ke-copy.
         // Jangan sampai scene baru langsung memicu transisi ke dirinya sendiri.
@@ -54,18 +87,37 @@ public class SandstormTrigger : MonoBehaviour
         }
         if (!isPlayer) return;
 
-        if (SandstormTransition.Instance == null)
+        SandstormTransition storm = SandstormTransition.Instance;
+        if (storm == null)
         {
-            Debug.LogError("[SandstormTrigger] SandstormTransition tidak ditemukan!");
+            if (Time.unscaledTime - _lastErrorLogTime > 2f)
+            {
+                _lastErrorLogTime = Time.unscaledTime;
+                Debug.LogError("[SandstormTrigger] SandstormTransition tidak ditemukan!");
+            }
             return;
         }
 
-        _fired = true;
+        // Jangan tandai _fired sebelum transisi benar-benar jalan. Kalau Play
+        // ditolak (busy / scene belum siap), trigger harus tetap hidup.
+        if (storm.IsBusy || storm.HasPendingSceneLoad)
+        {
+            _nextRetryTime = Time.unscaledTime + 0.25f;
+            return;
+        }
 
         // Rekam state mobil SEBELUM badai/scene berubah (kecepatan, RPM, gir, dll).
         SceneHandoff.CaptureFromScene();
 
-        SandstormTransition.Instance.Play(targetScene);
+        if (!storm.Play(targetScene))
+        {
+            // Play bisa menolak kalau scene target tidak ada di Build Settings.
+            SceneHandoff.Reset();
+            _nextRetryTime = Time.unscaledTime + 0.5f;
+            return;
+        }
+
+        _fired = true;
 
         #if UNITY_EDITOR
         Debug.Log("[SandstormTrigger] Badai dipicu → " + targetScene);

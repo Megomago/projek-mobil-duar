@@ -237,7 +237,35 @@ namespace Weapons
             // Tunggu semua Awake/Start (terutama VehicleStatsManager) selesai —
             // kalau tidak, engineRunning=true kita akan ditimpa jadi false.
             yield return null;
-            ApplySeamlessState(full: true);
+
+            try
+            {
+                ApplySeamlessState(full: true);
+            }
+            catch (System.Exception e)
+            {
+                // Satu komponen bermasalah (mis. audio) tidak boleh membuat
+                // player tertinggal di luar mobil setelah badai.
+                Debug.LogException(e, this);
+                if (_seamless != null && !_seamless.entered)
+                    ForceEnterSeamless(_seamless);
+            }
+        }
+
+        /// <summary>
+        /// Masukkan player ke kursi driver. Dipisah supaya bisa dipanggil ulang
+        /// sebagai fallback kalau ApplySeamlessState gagal di tengah jalan.
+        /// </summary>
+        private static void ForceEnterSeamless(SeamlessState s)
+        {
+            if (s == null || s.vehicle == null || s.player == null) return;
+
+            VehicleEntry entry = s.vehicle.GetComponent<VehicleEntry>();
+            PlayerController pc = s.player.GetComponent<PlayerController>();
+            if (entry == null || pc == null) return;
+
+            entry.ForceEnter(pc);
+            s.entered = true;
         }
 
         /// <summary>
@@ -475,6 +503,12 @@ namespace Weapons
             vc.throttleInput = s.throttle;
             vc.steerInput = s.steer;
 
+            // Dudukkan player di kursi driver LEBIH DULU (camera, HUD, turret
+            // langsung aktif). Kalau sync audio di bawah error, player tetap
+            // berada di dalam mobil — bukan tertinggal jalan kaki.
+            if (!s.entered)
+                ForceEnterSeamless(s);
+
             EngineAudio audio = s.vehicle.GetComponent<EngineAudio>();
             if (audio != null)
             {
@@ -483,17 +517,6 @@ namespace Weapons
                 audio.SyncEngineState(s.audioSamples, s.audioClip, bridgeActive);
                 if (bridgeActive)
                     SandstormTransition.Instance.NotifyDestinationAudioReady(audio);
-            }
-
-            // Dudukkan player di kursi driver (camera, HUD, turret langsung aktif).
-            if (!s.entered)
-            {
-                VehicleEntry entry = s.vehicle.GetComponent<VehicleEntry>();
-                if (entry != null && s.player != null)
-                {
-                    entry.ForceEnter(s.player.GetComponent<PlayerController>());
-                    s.entered = true;
-                }
             }
 
             // Kamera instance baru mulai dari yaw 0 → kembalikan sudut pandang lama.

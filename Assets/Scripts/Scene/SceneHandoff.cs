@@ -83,6 +83,8 @@ public static class SceneHandoff
             string selectedForFallback = PlayerPrefs.GetString("SelectedVehicle", "");
 
             VehicleController[] all = UnityEngine.Object.FindObjectsOfType<VehicleController>();
+
+            // Pass 1: mobil yang namanya cocok dengan pilihan di garasi.
             foreach (VehicleController candidate in all)
             {
                 if (candidate == null || !candidate.gameObject.activeInHierarchy) continue;
@@ -91,6 +93,20 @@ public static class SceneHandoff
                     && candidate.gameObject.name != selectedForFallback) continue;
                 activeVc = candidate;
                 break;
+            }
+
+            // Pass 2: nama bisa beda (rename mobil / save lama). Hanya dipakai
+            // kalau ActivePlayer null (= player sedang nonaktif di dalam mobil).
+            // Kalau player memang jalan kaki, jangan pilih mobil parkir.
+            if (activeVc == null && PlayerController.ActivePlayer == null)
+            {
+                foreach (VehicleController candidate in all)
+                {
+                    if (candidate == null || !candidate.gameObject.activeInHierarchy) continue;
+                    if (candidate.movementLocked || candidate.isAI) continue;
+                    activeVc = candidate;
+                    break;
+                }
             }
             if (activeVc == null)
             {
