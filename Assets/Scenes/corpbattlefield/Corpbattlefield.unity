@@ -568,6 +568,74 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   battlefieldSceneName: Battlefield
   garasiSceneName: Garasi 2
+--- !u!1001 &461094653
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1281026421500244184, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_Name
+      value: humvee musuh Shotgun (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -956.96313
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 14.244217
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 141.37845
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 428f6cb7457395646b13db57089f2fce, type: 3}
 --- !u!1 &484403116
 GameObject:
   m_ObjectHideFlags: 0
@@ -1620,6 +1688,74 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 20ca4809e0224a6489ba008932112a21, type: 3}
+--- !u!1001 &772983890
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 423166155711325895, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -975.11804
+      objectReference: {fileID: 0}
+    - target: {fileID: 423166155711325895, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 18.530073
+      objectReference: {fileID: 0}
+    - target: {fileID: 423166155711325895, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -232.49274
+      objectReference: {fileID: 0}
+    - target: {fileID: 423166155711325895, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 423166155711325895, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 423166155711325895, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 423166155711325895, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 423166155711325895, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 423166155711325895, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 423166155711325895, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7981454853005768437, guid: e07bf05d68312a648abe2af401116c88,
+        type: 3}
+      propertyPath: m_Name
+      value: humvee musuh oerlikon
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e07bf05d68312a648abe2af401116c88, type: 3}
 --- !u!1001 &836639665
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2381,142 +2517,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 20ca4809e0224a6489ba008932112a21, type: 3}
---- !u!1001 &1153185119
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -1071.9331
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 7.374405
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 866.55035
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7981454853005768437, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_Name
-      value: humvee musuh (19)
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 4fb961e227ebf404cbd6e05118cb2627, type: 3}
---- !u!1001 &1228910176
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -973.6992
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 18.499123
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -231.57895
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 423166155711325895, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7981454853005768437, guid: 4fb961e227ebf404cbd6e05118cb2627,
-        type: 3}
-      propertyPath: m_Name
-      value: humvee musuh (4)
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 4fb961e227ebf404cbd6e05118cb2627, type: 3}
 --- !u!1001 &1235160145
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3275,6 +3275,74 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1621667443
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1281026421500244184, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_Name
+      value: humvee musuh Shotgun (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1073.7731
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 7.696789
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 860.9469
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 428f6cb7457395646b13db57089f2fce, type: 3}
 --- !u!1001 &1625795579
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3343,6 +3411,74 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4fb961e227ebf404cbd6e05118cb2627, type: 3}
+--- !u!1001 &1711402955
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1281026421500244184, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_Name
+      value: humvee musuh Shotgun
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -184.92418
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 19.670914
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 584.8493
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6084357624775391678, guid: 428f6cb7457395646b13db57089f2fce,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 428f6cb7457395646b13db57089f2fce, type: 3}
 --- !u!1001 &1732810336
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10499,7 +10635,6 @@ SceneRoots:
   - {fileID: 1419723686}
   - {fileID: 297988088}
   - {fileID: 5417745}
-  - {fileID: 1228910176}
   - {fileID: 883832528}
   - {fileID: 1445524774}
   - {fileID: 1474545902}
@@ -10525,4 +10660,7 @@ SceneRoots:
   - {fileID: 1466860260}
   - {fileID: 726060169}
   - {fileID: 1775078880}
-  - {fileID: 1153185119}
+  - {fileID: 772983890}
+  - {fileID: 1711402955}
+  - {fileID: 461094653}
+  - {fileID: 1621667443}
