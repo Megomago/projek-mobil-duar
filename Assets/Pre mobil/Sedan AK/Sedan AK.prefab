@@ -2348,7 +2348,16 @@ MonoBehaviour:
     flywheelInertia: 0.25
     torqueCurve:
       serializedVersion: 2
-      m_Curve: []
+      m_Curve:
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
@@ -2384,32 +2393,41 @@ MonoBehaviour:
     damperRate: 4500
     targetPosition: 0.3
   wheelFriction:
-    forwardStiffness: 4
-    sidewaysStiffness: 4
-    forwardExtremumSlip: 0.7
-    sidewaysExtremumSlip: 1
+    forwardStiffness: 1.2
+    sidewaysStiffness: 2.2
+    forwardExtremumSlip: 0.4
+    sidewaysExtremumSlip: 0.35
     forwardAsymptoteSlip: 0.8
-    sidewaysAsymptoteSlip: 0.5
+    sidewaysAsymptoteSlip: 1
     extremumValue: 1
-    asymptoteValue: 0.8
-  maxSteerAngle: 35
+    asymptoteValue: 0.98
+  maxSteerAngle: 30
   steerVsSpeedCurve:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 0
-      value: 1.0023499
-      inSlope: -0.9952736
-      outSlope: -0.9952736
+      time: 0.0041656494
+      value: 0.99765015
+      inSlope: -1.103217
+      outSlope: -1.103217
       tangentMode: 34
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 1
-      value: 0.0070762634
-      inSlope: -0.9952736
-      outSlope: -0.9952736
+      time: 0.7978563
+      value: 0.1220372
+      inSlope: -0.8639281
+      outSlope: -0.8639281
+      tangentMode: 34
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1.0083313
+      value: -0.009433746
+      inSlope: -0.62463915
+      outSlope: -0.62463915
       tangentMode: 34
       weightedMode: 0
       inWeight: 0.33333334
@@ -2417,14 +2435,14 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  brakeTorque: 3000
+  brakeTorque: 2998
   brakeBias: 0.65
   handbrakeTorque: 5000
-  vehicleMass: 1400
+  vehicleMass: 1900
   centerOfMassHeight: -0.3
   antiRollForce: 8000
-  aiAntiRollMultiplier: 3
-  downforceMultiplier: 0
+  aiAntiRollMultiplier: 1
+  downforceMultiplier: 0.02
   airDragCd: 0.42
   frontalArea: 2.6
   preventWheelSlipRPM: 1
@@ -2464,7 +2482,7 @@ MonoBehaviour:
   engineAudioSource: {fileID: 8874008394217940311}
   starterAudioSource: {fileID: 3584824368416291161}
   minPitch: 0.6
-  maxPitch: 5
+  maxPitch: 6
   idleVolume: 0.3
   maxVolume: 1
   engineSpatialBlend: 1
